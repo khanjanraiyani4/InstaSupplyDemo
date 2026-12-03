@@ -7,6 +7,10 @@ import { registerScreens } from './src/navigations';
 import { store, persistor } from './src/reducers/store';
 import { restoreSessionStart } from './src/actions/authAction';
 
+if (__DEV__) {
+    require('./ReactotronConfig');
+}
+
 // Register all screens
 registerScreens();
 
