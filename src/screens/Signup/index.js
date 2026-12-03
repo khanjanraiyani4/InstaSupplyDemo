@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import AuthLayout from '../../components/auth/AuthLayout';
@@ -17,6 +17,11 @@ import {
     validatePhone,
 } from '../../utils/validation';
 import styles from './style';
+
+// iOS "Automatic Strong Password" kicks in for `newPassword` fields and steals
+// focus from the other inputs (Name / Email blur as soon as they're tapped).
+// `oneTimeCode` is the standard workaround to keep iOS autofill out of the form.
+const PASSWORD_CONTENT_TYPE = Platform.OS === 'ios' ? 'oneTimeCode' : 'none';
 
 const Signup = ({ componentId }) => {
     const dispatch = useDispatch();
@@ -118,8 +123,8 @@ const Signup = ({ componentId }) => {
                         placeholder="At least 8 characters"
                         secureTextEntry
                         autoCapitalize="none"
-                        autoComplete="new-password"
-                        textContentType="newPassword"
+                        autoComplete="off"
+                        textContentType={PASSWORD_CONTENT_TYPE}
                         editable={!loading}
                     />
                     <AuthInput
@@ -130,7 +135,8 @@ const Signup = ({ componentId }) => {
                         placeholder="Repeat your password"
                         secureTextEntry
                         autoCapitalize="none"
-                        textContentType="newPassword"
+                        autoComplete="off"
+                        textContentType={PASSWORD_CONTENT_TYPE}
                         returnKeyType="go"
                         editable={!loading}
                         onSubmitEditing={onSubmit}
