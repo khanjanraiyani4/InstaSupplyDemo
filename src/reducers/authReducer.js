@@ -8,7 +8,7 @@ import * as TYPES from '../actions/types';
  */
 const initialState = {
     user: null, // { id, email }
-    profile: null, // row from `profiles` (full_name, phone, role, ...)
+    profile: null, // row from `profiles` (full_name, phone, role, driver_status, ...)
     isAuthenticated: false,
     isRestoring: true, // true until the stored session is checked at launch
     loading: false,

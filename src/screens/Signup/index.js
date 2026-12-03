@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import AuthLayout from '../../components/auth/AuthLayout';
 import AuthInput from '../../components/auth/AuthInput';
 import FormBanner from '../../components/auth/FormBanner';
+import RoleSelector, { ROLES } from '../../components/auth/RoleSelector';
 import PrimaryButton from '../../components/shared/PrimaryButton';
 import { CheckCircleIcon } from '../../components/shared/Icons';
 import NavigationService from '../../navigations/navigationService';
@@ -23,10 +24,25 @@ import styles from './style';
 // `oneTimeCode` is the standard workaround to keep iOS autofill out of the form.
 const PASSWORD_CONTENT_TYPE = Platform.OS === 'ios' ? 'oneTimeCode' : 'none';
 
+const COPY = {
+    [ROLES.CUSTOMER]: {
+        title: 'Order supplies in minutes.',
+        subtitle:
+            'Search local suppliers and get materials delivered to your jobsite, or ready for pickup nearby.',
+        button: 'Create account',
+    },
+    [ROLES.DRIVER]: {
+        title: 'Deliver materials across your city.',
+        subtitle: 'Apply to drive with InstaSupply. Our team reviews every driver application.',
+        button: 'Apply as driver',
+    },
+};
+
 const Signup = ({ componentId }) => {
     const dispatch = useDispatch();
     const { loading, error, message } = useSelector(state => state.auth);
 
+    const [role, setRole] = useState(ROLES.CUSTOMER);
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
@@ -48,7 +64,8 @@ const Signup = ({ componentId }) => {
         const next = {
             fullName: validateFullName(fullName),
             email: validateEmail(email),
-            phone: validatePhone(phone),
+            // Drivers must be reachable, so phone is required for them.
+            phone: validatePhone(phone, { required: isDriver }),
             password: validatePassword(password),
             confirm: confirm === password ? null : 'Passwords do not match.',
         };
@@ -60,9 +77,18 @@ const Signup = ({ componentId }) => {
                 fullName,
                 email,
                 password,
+                role,
                 phone: phone.replace(/[\s-]/g, '') || undefined,
             }),
         );
+    };
+
+    const isDriver = role === ROLES.DRIVER;
+    const copy = COPY[role];
+
+    const onRoleChange = (next) => {
+        setRole(next);
+        setErrors(prev => ({ ...prev, phone: null }));
     };
 
     // Signed up, waiting on email confirmation: show the notice and a way back.
@@ -72,8 +98,8 @@ const Signup = ({ componentId }) => {
         <AuthLayout
             onBack={goBack}
             eyebrow="Create account"
-            title="Order supplies in minutes."
-            subtitle="Search local suppliers and get materials delivered to your jobsite, or ready for pickup nearby."
+            title={copy.title}
+            subtitle={copy.subtitle}
         >
             <FormBanner error={error} message={message} />
 
@@ -81,6 +107,18 @@ const Signup = ({ componentId }) => {
                 <PrimaryButton title="Back to log in" onPress={goBack} />
             ) : (
                 <>
+                    <RoleSelector value={role} onChange={onRoleChange} disabled={loading} />
+
+                    {isDriver && (
+                        <View style={styles.driverCard}>
+                            <Text style={styles.driverEyebrow}>Driver application</Text>
+                            <Text style={styles.driverText}>
+                                Driver accounts are approved by the InstaSupply team. You can log in right
+                                away, and driver access is switched on once your application is approved.
+                            </Text>
+                        </View>
+                    )}
+
                     <AuthInput
                         label="Full name"
                         value={fullName}
@@ -105,7 +143,7 @@ const Signup = ({ componentId }) => {
                         editable={!loading}
                     />
                     <AuthInput
-                        label="Phone (optional)"
+                        label={isDriver ? 'Phone' : 'Phone (optional)'}
                         value={phone}
                         onChangeText={setPhone}
                         error={errors.phone}
@@ -142,29 +180,27 @@ const Signup = ({ componentId }) => {
                         onSubmitEditing={onSubmit}
                     />
 
-                    <View style={styles.offer}>
-                        <CheckCircleIcon />
-                        <Text style={styles.offerText}>
-                            <Text style={styles.offerBold}>$0 delivery fee</Text> · first order
-                        </Text>
-                    </View>
+                    {!isDriver && (
+                        <View style={styles.offer}>
+                            <CheckCircleIcon />
+                            <Text style={styles.offerText}>
+                                <Text style={styles.offerBold}>$0 delivery fee</Text> · first order
+                            </Text>
+                        </View>
+                    )}
 
-                    <PrimaryButton title="Create account" onPress={onSubmit} loading={loading} />
+                    <PrimaryButton
+                        title={copy.button}
+                        onPress={onSubmit}
+                        loading={loading}
+                        style={isDriver ? styles.submitDriver : undefined}
+                    />
 
                     <View style={styles.loginRow}>
                         <Text style={styles.loginText}>Already have an account? </Text>
                         <TouchableOpacity onPress={goBack} disabled={loading} hitSlop={8}>
                             <Text style={styles.loginLink}>Log in</Text>
                         </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.driverCard}>
-                        <Text style={styles.driverEyebrow}>For drivers</Text>
-                        <Text style={styles.driverTitle}>Deliver materials across your city.</Text>
-                        <Text style={styles.driverText}>
-                            Driver accounts are reviewed and approved by the InstaSupply team. Sign up as a
-                            customer here; we'll upgrade your account once you're approved.
-                        </Text>
                     </View>
                 </>
             )}

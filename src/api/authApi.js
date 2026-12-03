@@ -4,11 +4,13 @@ export const EMAIL_ALREADY_REGISTERED = 'EMAIL_ALREADY_REGISTERED';
 export const PROFILE_NOT_FOUND = 'PROFILE_NOT_FOUND';
 
 /**
- * POST signup — registers a CUSTOMER.
+ * POST signup.
  * The profile row is created by the `on_auth_user_created` database trigger from
- * this metadata; the role is always `customer` there, whatever the client sends.
+ * this metadata. The role is always `customer` there, whatever the client sends;
+ * `requested_role: 'driver'` only records a driver application
+ * (driver_status = 'pending') that an admin must approve.
  */
-const signUpApi = async ({ email, password, fullName, phone }) => {
+const signUpApi = async ({ email, password, fullName, phone, role = 'customer' }) => {
     const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
@@ -16,6 +18,7 @@ const signUpApi = async ({ email, password, fullName, phone }) => {
             data: {
                 full_name: fullName.trim(),
                 phone: phone?.trim() || null,
+                requested_role: role === 'driver' ? 'driver' : 'customer',
             },
         },
     });
@@ -70,7 +73,7 @@ const getSessionApi = async () => {
 const getProfileApi = async (userId) => {
     const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, phone, role, created_at, updated_at')
+        .select('id, full_name, phone, role, driver_status, created_at, updated_at')
         .eq('id', userId)
         .maybeSingle();
     if (error) throw error;

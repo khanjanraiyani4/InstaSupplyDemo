@@ -38,6 +38,17 @@ export default StyleSheet.create({
         fontSize: 16,
         fontWeight: '600',
     },
+    notice: {
+        marginTop: -12,
+        marginBottom: 20,
+        paddingVertical: 6,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        overflow: 'hidden',
+        backgroundColor: '#F4F4F2',
+        color: '#5E5E5E',
+        fontSize: 13,
+    },
     status: {
         marginTop: 12,
         color: '#374151',

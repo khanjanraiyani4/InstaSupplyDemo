@@ -36,6 +36,12 @@ const Home = ({ componentId }) => {
                 {profile?.full_name || user?.email || 'Signed in'}
                 {profile?.role ? ` · ${profile.role === 'driver' ? 'Driver' : 'Customer'}` : ''}
             </Text>
+            {profile?.role !== 'driver' && profile?.driver_status === 'pending' && (
+                <Text style={styles.notice}>Driver application pending approval</Text>
+            )}
+            {profile?.role !== 'driver' && profile?.driver_status === 'rejected' && (
+                <Text style={styles.notice}>Driver application was not approved</Text>
+            )}
 
             <TouchableOpacity style={styles.button} onPress={onLoadProducts}>
                 <Text style={styles.buttonText}>Load products (Saga demo)</Text>

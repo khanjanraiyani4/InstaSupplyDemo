@@ -37,9 +37,13 @@ export default StyleSheet.create({
         color: Colors.ink,
         textDecorationLine: 'underline',
     },
+    submitDriver: {
+        marginTop: 8,
+    },
     driverCard: {
-        marginTop: 32,
-        padding: 22,
+        marginTop: -4,
+        marginBottom: 20,
+        padding: 18,
         borderRadius: 22,
         backgroundColor: Colors.surface,
     },
@@ -51,14 +55,7 @@ export default StyleSheet.create({
         textTransform: 'uppercase',
         color: Colors.ink3,
     },
-    driverTitle: {
-        fontFamily: Fonts.extraBold,
-        fontSize: 19,
-        letterSpacing: -0.5,
-        color: Colors.ink,
-    },
     driverText: {
-        marginTop: 8,
         fontFamily: Fonts.regular,
         fontSize: 14.5,
         lineHeight: 21,

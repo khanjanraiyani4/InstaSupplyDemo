@@ -24,9 +24,9 @@ export const validateFullName = (name) => {
     return null;
 };
 
-// Phone is optional; when given it must be in international format.
-export const validatePhone = (phone) => {
-    if (!phone.trim()) return null;
+// Phone is optional unless `required`; when given it must be in international format.
+export const validatePhone = (phone, { required = false } = {}) => {
+    if (!phone.trim()) return required ? 'Phone is required for drivers.' : null;
     if (!PHONE_RE.test(phone.replace(/[\s-]/g, ''))) {
         return 'Use international format, e.g. +919876543210.';
     }
