@@ -1,5 +1,5 @@
 import { Navigation } from 'react-native-navigation';
-import { mainStack } from './stacks';
+import { authStack, mainStack } from './stacks';
 
 // Track current screen name
 let currentScreenName = null;
@@ -12,6 +12,11 @@ function setCurrentScreen(screenName) {
 // Get current screen name
 function getCurrentScreen() {
     return currentScreenName;
+}
+
+// Go to auth flow (Login)
+function startAuthFlow() {
+    Navigation.setRoot(authStack);
 }
 
 // Go to main app flow
@@ -117,6 +122,7 @@ function setTopBarVisible(componentId, visible) {
 
 // Export as a single service object
 export default {
+    startAuthFlow,
     startMainFlow,
     navigationPush,
     pop,

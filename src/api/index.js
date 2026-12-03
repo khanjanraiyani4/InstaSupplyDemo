@@ -1,5 +1,7 @@
 import axios from 'axios';
 import { store } from '../reducers/store';
+import { logoutStart } from '../actions/authAction';
+import { supabase } from './supabase';
 import { BASE_URL, TOKEN, REFRESH_TOKEN } from '../utils/constants';
 
 // ✅ MMKV helpers
@@ -117,13 +119,12 @@ apiService.interceptors.request.use(
     error => Promise.reject(error),
 );
 
-const logout = () => ({ type: 'LOGOUT' });
-
 const REFRESH_PATH = '/auth/refresh';
 
-// Ends the session: wipe every reducer (LOGOUT) and drop the stored tokens.
+// Ends the session: authSaga signs out of Supabase, wipes every reducer
+// (LOGOUT) and returns to Login; then drop the stored tokens.
 const endSession = () => {
-    store.dispatch(logout());
+    store.dispatch(logoutStart());
     // ✅ Clear MMKV instead of AsyncStorage
     clearStorage();
 };
@@ -135,6 +136,16 @@ const endSession = () => {
 let refreshInFlight = null;
 
 const requestNewAccessToken = async () => {
+    // Supabase session: let the Supabase client refresh (it persists to MMKV).
+    const { data: current } = await supabase.auth.getSession();
+    if (current?.session) {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (error || !data?.session?.access_token) {
+            throw error ?? new Error('supabase refresh returned no session');
+        }
+        return data.session.access_token;
+    }
+
     const refreshToken = getStorageData(REFRESH_TOKEN);
     if (!refreshToken) throw new Error('no refresh token stored');
 
@@ -214,7 +225,7 @@ apiService.interceptors.response.use(
                 // has happened: replay with the current token instead.
                 const usedToken = String(cfg.headers?.authorization ?? '')
                     .replace(/^Bearer\s+/i, '');
-                const storedToken = getStorageData(TOKEN);
+                const storedToken = await getAuthToken();
 
                 const token = (storedToken && usedToken && `${storedToken}` !== usedToken)
                     ? `${storedToken}`
@@ -243,6 +254,16 @@ apiService.interceptors.response.use(
 ============================ */
 
 export const getAuthToken = async () => {
+    // Prefer the Supabase session's access token (getSession refreshes it if expired).
+    try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData?.session?.access_token) {
+            return sessionData.session.access_token;
+        }
+    } catch (err) {
+        if (__DEV__) console.log('[api] getSession failed', err);
+    }
+
     const data = getStorageData(TOKEN);
 
     if (data) {

@@ -4,8 +4,8 @@
 
 import { Navigation } from 'react-native-navigation';
 import { registerScreens } from './src/navigations';
-import NavigationService from './src/navigations/navigationService';
-import { persistor } from './src/reducers/store';
+import { store, persistor } from './src/reducers/store';
+import { restoreSessionStart } from './src/actions/authAction';
 
 // Register all screens
 registerScreens();
@@ -19,7 +19,8 @@ Navigation.events().registerAppLaunchedListener(() => {
         if (decided || !persistor.getState().bootstrapped) return;
         decided = true;
         if (unsubscribe) unsubscribe();
-        NavigationService.startMainFlow();
+        // authSaga restores the Supabase session and sets the root (Home or Login).
+        store.dispatch(restoreSessionStart());
     };
 
     // Set the root exactly once, and only after redux-persist has rehydrated.

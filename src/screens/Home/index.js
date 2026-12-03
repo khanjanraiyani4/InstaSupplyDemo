@@ -4,12 +4,14 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import NavigationService from '../../navigations/navigationService';
 import { getProductsStart } from '../../actions/homeAction';
+import { logoutStart } from '../../actions/authAction';
 import { Screens } from '../../utils/strings';
 import styles from './style';
 
 const Home = ({ componentId }) => {
     const dispatch = useDispatch();
     const { products, productsLoading, productsError } = useSelector(state => state.home);
+    const { user, profile } = useSelector(state => state.auth);
 
     useEffect(() => {
         NavigationService.setCurrentScreen(Screens.HOME);
@@ -30,7 +32,10 @@ const Home = ({ componentId }) => {
     return (
         <View style={styles.container}>
             <Text style={styles.title}>Home</Text>
-            <Text style={styles.subtitle}>Dummy screen</Text>
+            <Text style={styles.subtitle}>
+                {profile?.full_name || user?.email || 'Signed in'}
+                {profile?.role ? ` · ${profile.role === 'driver' ? 'Driver' : 'Customer'}` : ''}
+            </Text>
 
             <TouchableOpacity style={styles.button} onPress={onLoadProducts}>
                 <Text style={styles.buttonText}>Load products (Saga demo)</Text>
@@ -46,6 +51,10 @@ const Home = ({ componentId }) => {
 
             <TouchableOpacity style={[styles.button, styles.secondary]} onPress={onOpenDetails}>
                 <Text style={styles.buttonText}>Go to Details</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[styles.button, styles.logout]} onPress={() => dispatch(logoutStart())}>
+                <Text style={styles.buttonText}>Log out</Text>
             </TouchableOpacity>
         </View>
     );

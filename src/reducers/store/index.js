@@ -11,7 +11,9 @@ const sagaMiddleware = createSagaMiddleware();
 const middleware = [sagaMiddleware];
 const enhancers = [applyMiddleware(...middleware)];
 
-// Add reducer keys here (e.g. 'auth') to persist them across app launches.
+// Add reducer keys here to persist them across app launches.
+// `auth` is deliberately NOT persisted: the Supabase client persists the session
+// itself (MMKV) and the profile is re-fetched when the session is restored.
 const persistConfig = {
     key: 'instaSupply',
     storage: mmkvReduxStorage,

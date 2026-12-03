@@ -1,0 +1,157 @@
+import { eventChannel } from 'redux-saga';
+import { all, call, fork, put, select, take, takeLatest } from 'redux-saga/effects';
+
+import { supabase } from '../api/supabase';
+import { authApi, PROFILE_NOT_FOUND } from '../api/authApi';
+import * as authAction from '../actions/authAction';
+import * as TYPES from '../actions/types';
+import { getAuthErrorMessage } from '../utils/authErrors';
+import NavigationService from '../navigations/navigationService';
+
+const toAuthUser = (user) => ({ id: user.id, email: user.email ?? null });
+
+/** Loads the profile; a signed-in user without one is signed out. */
+function* loadProfileOrSignOut(user) {
+    const profile = yield call(authApi.getProfileApi, user.id);
+    if (!profile) {
+        yield call(authApi.signOutApi);
+        throw new Error(PROFILE_NOT_FOUND);
+    }
+    return profile;
+}
+
+// ── Session restoration (app launch) ─────────────────────────────────────────
+// The only place the root is set at launch, so it happens exactly once.
+function* restoreSession() {
+    let session = null;
+    try {
+        session = yield call(authApi.getSessionApi);
+    } catch (error) {
+        if (__DEV__) console.log('[auth] restore: getSession failed', error);
+    }
+
+    if (!session) {
+        yield put(authAction.restoreSessionFailure());
+        yield call(NavigationService.startAuthFlow);
+        return;
+    }
+
+    try {
+        const profile = yield call(authApi.getProfileApi, session.user.id);
+        if (!profile) {
+            // Session for a user whose profile is gone (e.g. account deleted).
+            yield call(authApi.signOutApi);
+            yield put(authAction.restoreSessionFailure());
+            yield call(NavigationService.startAuthFlow);
+            return;
+        }
+        yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile }));
+    } catch (error) {
+        // Offline at launch: keep the user signed in with the stored session;
+        // the profile can be loaded later.
+        if (__DEV__) console.log('[auth] restore: profile fetch failed', error);
+        yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile: null }));
+    }
+    yield call(NavigationService.startMainFlow);
+}
+
+// ── Login ────────────────────────────────────────────────────────────────────
+function* login(action) {
+    try {
+        const { user } = yield call(authApi.signInApi, action?.data);
+        const profile = yield call(loadProfileOrSignOut, user);
+
+        yield put(authAction.getLoginSuccess({ user: toAuthUser(user), profile }));
+        yield call(NavigationService.startMainFlow);
+    } catch (error) {
+        yield put(authAction.getLoginFailure(getAuthErrorMessage(error)));
+    }
+}
+
+// ── Signup (customers only) ──────────────────────────────────────────────────
+function* signup(action) {
+    try {
+        const { user, session } = yield call(authApi.signUpApi, action?.data);
+
+        if (!session || !user) {
+            // Email confirmation is enabled: no session until the link is clicked.
+            yield put(
+                authAction.getSignupConfirmEmail(
+                    'Account created. Check your email to confirm your address, then log in.',
+                ),
+            );
+            return;
+        }
+
+        const profile = yield call(loadProfileOrSignOut, user);
+        yield put(authAction.getSignupSuccess({ user: toAuthUser(user), profile }));
+        yield call(NavigationService.startMainFlow);
+    } catch (error) {
+        yield put(authAction.getSignupFailure(getAuthErrorMessage(error)));
+    }
+}
+
+// ── Forgot password ──────────────────────────────────────────────────────────
+function* forgotPassword(action) {
+    try {
+        yield call(authApi.forgotPasswordApi, action?.data?.email);
+        // Same message whether or not the account exists.
+        yield put(
+            authAction.forgotPasswordSuccess(
+                'If an account exists for this email, a password reset link has been sent.',
+            ),
+        );
+    } catch (error) {
+        yield put(authAction.forgotPasswordFailure(getAuthErrorMessage(error)));
+    }
+}
+
+// ── Logout ───────────────────────────────────────────────────────────────────
+function* logout() {
+    // Reset state first so the SIGNED_OUT listener below sees we initiated it.
+    yield put(authAction.logout());
+    try {
+        yield call(authApi.signOutApi);
+    } catch (error) {
+        if (__DEV__) console.log('[auth] signOut failed', error);
+    }
+    yield call(NavigationService.startAuthFlow);
+}
+
+// ── Sign-outs the app didn't start (refresh token revoked / expired) ─────────
+function createAuthChannel() {
+    return eventChannel((emit) => {
+        const { data } = supabase.auth.onAuthStateChange((event) => {
+            // Only emit here — calling Supabase inside this callback can deadlock.
+            emit(event);
+        });
+        return () => data.subscription.unsubscribe();
+    });
+}
+
+function* watchAuthStateChanges() {
+    const channel = yield call(createAuthChannel);
+    while (true) {
+        const event = yield take(channel);
+        if (event === 'SIGNED_OUT') {
+            const isAuthenticated = yield select((state) => state.auth.isAuthenticated);
+            if (isAuthenticated) {
+                yield put(authAction.logout());
+                yield call(NavigationService.startAuthFlow);
+            }
+        }
+    }
+}
+
+function* authSaga() {
+    yield all([
+        takeLatest(TYPES.RESTORE_SESSION_START, restoreSession),
+        takeLatest(TYPES.GET_LOGIN_START, login),
+        takeLatest(TYPES.GET_SIGNUP_START, signup),
+        takeLatest(TYPES.FORGOT_PASSWORD_START, forgotPassword),
+        takeLatest(TYPES.LOGOUT_START, logout),
+        fork(watchAuthStateChanges),
+    ]);
+}
+
+export default authSaga;

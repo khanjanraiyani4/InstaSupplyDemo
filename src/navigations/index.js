@@ -8,6 +8,9 @@ import { Screens } from '../utils/strings';
 import { store, persistor } from '../reducers/store';
 import Home from '../screens/Home';
 import Details from '../screens/Details';
+import Login from '../screens/Login';
+import Signup from '../screens/Signup';
+import ForgotPassword from '../screens/ForgotPassword';
 
 // Every screen is its own React root in react-native-navigation, so each one
 // is wrapped with the Redux store, persist gate and safe-area provider.
@@ -30,6 +33,9 @@ const register = (name, Screen) => {
 };
 
 export function registerScreens() {
+    register(Screens.LOGIN, Login);
+    register(Screens.SIGNUP, Signup);
+    register(Screens.FORGOT_PASSWORD, ForgotPassword);
     register(Screens.HOME, Home);
     register(Screens.DETAILS, Details);
 }

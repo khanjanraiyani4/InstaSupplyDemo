@@ -30,6 +30,9 @@ export default StyleSheet.create({
     secondary: {
         backgroundColor: '#111827',
     },
+    logout: {
+        backgroundColor: '#DC2626',
+    },
     buttonText: {
         color: '#FFFFFF',
         fontSize: 16,
