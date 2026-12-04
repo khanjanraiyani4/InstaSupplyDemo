@@ -20,7 +20,7 @@ function startAuthFlow() {
 }
 
 // Go to the signed-in app: drivers get the driver flow, everyone else
-// (customers, pending driver applicants) gets the customer tabs.
+// gets the customer tabs.
 function startMainFlow(role) {
     Navigation.setRoot(role === 'driver' ? driverStack : customerStack);
 }

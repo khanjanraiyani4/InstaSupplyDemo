@@ -111,10 +111,10 @@ const Signup = ({ componentId }) => {
 
                     {isDriver && (
                         <View style={styles.driverCard}>
-                            <Text style={styles.driverEyebrow}>Driver application</Text>
+                            <Text style={styles.driverEyebrow}>Driver account</Text>
                             <Text style={styles.driverText}>
-                                Driver accounts are approved by the InstaSupply team. You can log in right
-                                away, and driver access is switched on once your application is approved.
+                                Your driver account is ready as soon as you sign up. A phone number is
+                                required so customers and suppliers can reach you.
                             </Text>
                         </View>
                     )}

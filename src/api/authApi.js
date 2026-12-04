@@ -6,9 +6,8 @@ export const PROFILE_NOT_FOUND = 'PROFILE_NOT_FOUND';
 /**
  * POST signup.
  * The profile row is created by the `on_auth_user_created` database trigger from
- * this metadata. The role is always `customer` there, whatever the client sends;
- * `requested_role: 'driver'` only records a driver application
- * (driver_status = 'pending') that an admin must approve.
+ * this metadata. The server decides the role: `requested_role: 'driver'` creates
+ * an approved driver (demo: auto-approved), anything else a customer.
  */
 const signUpApi = async ({ email, password, fullName, phone, role = 'customer' }) => {
     const { data, error } = await supabase.auth.signUp({
