@@ -157,7 +157,8 @@ const Cart = ({ onNavigateTab }) => {
                         loading={placing}
                     />
                     <Text style={styles.secure}>
-                        Secure card payment by Stripe · Test mode: use card 4242 4242 4242 4242
+                        Your order is placed only after the payment succeeds. Secure card
+                        payment by Stripe · Test mode: use card 4242 4242 4242 4242
                     </Text>
                 </View>
             </ScrollView>

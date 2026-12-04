@@ -1,6 +1,6 @@
 import { eventChannel } from 'redux-saga';
 import { initPaymentSheet, presentPaymentSheet } from '@stripe/stripe-react-native';
-import { all, call, cancelled, fork, put, race, select, take, takeLatest } from 'redux-saga/effects';
+import { all, call, cancelled, delay, fork, put, race, select, take, takeLatest } from 'redux-saga/effects';
 
 import * as orderAction from '../actions/orderAction';
 import * as cartAction from '../actions/cartAction';
@@ -12,16 +12,16 @@ import { getApiErrorMessage } from '../utils/apiErrors';
 import { uuidv4 } from '../utils/uuid';
 
 // ── Stripe payment ───────────────────────────────────────────────────────────
+const NOT_PLACED = 'Your order was not placed.';
+const CONFIRM_ATTEMPTS = 4;
+const CONFIRM_RETRY_MS = 1500;
+
 /**
  * Shows the Stripe payment sheet for an order.
  * Resolves to { status: 'succeeded' | 'canceled' | 'failed', error? }.
- * 'succeeded' means the card was accepted; the order itself is marked paid by
- * the stripe-webhook function on the server, which the app sees via Realtime.
+ * 'succeeded' only means the sheet finished; confirmPaid() checks it on the server.
  */
 function* payWithStripe(orderId) {
-    if (!STRIPE_KEY) {
-        return { status: 'failed', error: 'Card payments are not set up in this build.' };
-    }
     try {
         const intent = yield call(paymentApi.createPaymentIntentApi, orderId);
         if (intent?.alreadyPaid) {
@@ -52,43 +52,78 @@ function* payWithStripe(orderId) {
     }
 }
 
+/**
+ * Asks the server to verify the payment with Stripe and mark the order paid.
+ * Retries briefly (network blips, Stripe still settling). true = paid.
+ */
+function* confirmPaid(orderId) {
+    for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS; attempt++) {
+        try {
+            const result = yield call(paymentApi.confirmPaymentApi, orderId);
+            if (result?.paid) return true;
+            // Declined / not paid at all: retrying won't change that.
+            if (!['succeeded', 'processing'].includes(result?.status)) return false;
+        } catch (error) {
+            if (__DEV__) console.log('[payment] confirm failed', error);
+        }
+        if (attempt < CONFIRM_ATTEMPTS) yield delay(CONFIRM_RETRY_MS);
+    }
+    return false;
+}
+
 // ── Checkout ─────────────────────────────────────────────────────────────────
+// An order counts as placed ONLY after the server has confirmed the payment.
+// Until then it is an unpaid draft: hidden from the order list, the cart is
+// kept, and paying again for the same cart reuses the same draft and the same
+// Stripe payment (so it can't be charged twice).
 function* placeOrder() {
     try {
+        if (!STRIPE_KEY) {
+            yield put(orderAction.placeOrderFailure(`Card payments are not set up in this build. ${NOT_PLACED}`));
+            return;
+        }
+
         const { items, deliveryAddress, checkoutRequestId } = yield select(state => state.cart);
 
         // One idempotency key per checkout attempt of this exact cart: a retry
-        // after a lost response returns the same order instead of a new one.
+        // returns the same draft order instead of creating a new one.
         let requestId = checkoutRequestId;
         if (!requestId) {
             requestId = uuidv4();
             yield put(cartAction.setCheckoutRequestId(requestId));
         }
 
+        // Draft order (status: pending) with server-side prices and total.
         const orderId = yield call(orderApi.placeOrderApi, { items, deliveryAddress, requestId });
 
-        // The order exists now (status: pending). Take payment; if the customer
-        // cancels or the card fails, the order stays unpaid and can be paid
-        // later from its order screen ("Pay now").
         const payment = yield call(payWithStripe, orderId);
+        if (payment.status === 'canceled') {
+            yield put(orderAction.placeOrderFailure(`Payment cancelled. ${NOT_PLACED} Your cart is saved.`));
+            return;
+        }
+        if (payment.status !== 'succeeded') {
+            yield put(orderAction.placeOrderFailure(`${payment.error || 'Payment failed.'} ${NOT_PLACED}`));
+            return;
+        }
 
+        const paid = yield call(confirmPaid, orderId);
+        if (!paid) {
+            yield put(
+                orderAction.placeOrderFailure(
+                    "We couldn't confirm your payment, so the order was not placed. " +
+                        "Tap Pay again to retry — you won't be charged twice for this cart.",
+                ),
+            );
+            return;
+        }
+
+        // Payment verified → the order is placed.
         yield put(cartAction.clearCart());
-        yield put(orderAction.placeOrderSuccess(orderId, payment));
+        yield put(orderAction.placeOrderSuccess(orderId));
         yield put(orderAction.getOrdersStart());
     } catch (error) {
         if (__DEV__) console.log('[order] placeOrder failed', error);
         yield put(orderAction.placeOrderFailure(getApiErrorMessage(error)));
-    }
-}
-
-// ── Pay for an existing unpaid order ─────────────────────────────────────────
-function* payOrder(action) {
-    const orderId = action?.data;
-    const payment = yield call(payWithStripe, orderId);
-    if (payment.status === 'failed') {
-        yield put(orderAction.payOrderFailure(orderId, payment.error));
-    } else {
-        yield put(orderAction.payOrderSuccess({ orderId, status: payment.status }));
     }
 }
 
@@ -167,7 +202,6 @@ function* watchOrderTracking() {
 function* orderSaga() {
     yield all([
         takeLatest(TYPES.PLACE_ORDER_START, placeOrder),
-        takeLatest(TYPES.PAY_ORDER_START, payOrder),
         takeLatest(TYPES.GET_ORDERS_START, getOrders),
         takeLatest(TYPES.GET_ORDER_DETAIL_START, getOrderDetail),
         fork(watchOrderTracking),

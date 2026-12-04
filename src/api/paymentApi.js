@@ -29,6 +29,19 @@ const createPaymentIntentApi = async (orderId) => {
     return data;
 };
 
+/**
+ * Asks the server to verify the order's payment with Stripe and mark it paid.
+ * → { paid: true } or { paid: false, status }
+ */
+const confirmPaymentApi = async (orderId) => {
+    const { data, error } = await supabase.functions.invoke('confirm-payment', {
+        body: { order_id: orderId },
+    });
+    if (error) throw await functionError(error);
+    return data;
+};
+
 export const paymentApi = {
     createPaymentIntentApi,
+    confirmPaymentApi,
 };

@@ -1,5 +1,4 @@
 import { runSaga } from 'redux-saga';
-import { takeLatest } from 'redux-saga/effects';
 
 jest.mock('@stripe/stripe-react-native', () => ({
     initPaymentSheet: jest.fn(),
@@ -9,10 +8,17 @@ jest.mock('../src/api/orderApi', () => ({
     orderApi: { placeOrderApi: jest.fn(), getOrdersApi: jest.fn(), getOrderDetailApi: jest.fn() },
 }));
 jest.mock('../src/api/paymentApi', () => ({
-    paymentApi: { createPaymentIntentApi: jest.fn() },
+    paymentApi: { createPaymentIntentApi: jest.fn(), confirmPaymentApi: jest.fn() },
 }));
+jest.mock('redux-saga/effects', () => ({
+    ...jest.requireActual('redux-saga/effects'),
+    delay: () => jest.requireActual('redux-saga/effects').call(() => Promise.resolve()),
+}));
+const mockStripeConfig = { STRIPE_KEY: 'pk_test_mock' };
 jest.mock('../src/utils/stripeConfig', () => ({
-    STRIPE_KEY: 'pk_test_mock',
+    get STRIPE_KEY() {
+        return mockStripeConfig.STRIPE_KEY;
+    },
     STRIPE_MERCHANT_NAME: 'InstaSupply',
 }));
 
@@ -42,6 +48,15 @@ const run = async (worker, action = { type: 'X' }) => {
 };
 
 const placed = (actions) => actions.find(a => a.type === TYPES.PLACE_ORDER_SUCCESS);
+const failure = (actions) => actions.find(a => a.type === TYPES.PLACE_ORDER_FAIL)?.error;
+const types = (actions) => actions.map(a => a.type);
+
+// Not placed: no success, cart kept, an error shown.
+const expectNotPlaced = (actions, message) => {
+    expect(placed(actions)).toBeUndefined();
+    expect(types(actions)).not.toContain(TYPES.CLEAR_CART);
+    expect(failure(actions)).toEqual(expect.stringContaining(message));
+};
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -49,61 +64,86 @@ beforeEach(() => {
     paymentApi.createPaymentIntentApi.mockResolvedValue({ clientSecret: 'pi_secret_1' });
     initPaymentSheet.mockResolvedValue({});
     presentPaymentSheet.mockResolvedValue({});
+    paymentApi.confirmPaymentApi.mockResolvedValue({ paid: true });
+    mockStripeConfig.STRIPE_KEY = 'pk_test_mock';
 });
 
 describe('checkout (placeOrder saga)', () => {
     const placeOrder = findWorker(TYPES.PLACE_ORDER_START);
 
-    it('pays with Stripe, then clears the cart and reports success', async () => {
+    it('places the order only after the server confirms the payment', async () => {
         const actions = await run(placeOrder);
         expect(paymentApi.createPaymentIntentApi).toHaveBeenCalledWith('order-1');
         expect(initPaymentSheet).toHaveBeenCalledWith(
             expect.objectContaining({ paymentIntentClientSecret: 'pi_secret_1', merchantDisplayName: 'InstaSupply' }),
         );
-        expect(actions.map(a => a.type)).toContain(TYPES.CLEAR_CART);
-        expect(placed(actions)).toMatchObject({ data: 'order-1', payment: { status: 'succeeded' } });
+        expect(paymentApi.confirmPaymentApi).toHaveBeenCalledWith('order-1');
+        expect(types(actions)).toContain(TYPES.CLEAR_CART);
+        expect(placed(actions)).toEqual({ type: TYPES.PLACE_ORDER_SUCCESS, data: 'order-1' });
     });
 
-    it('keeps the order (unpaid) when the customer cancels the sheet', async () => {
+    it('does not place the order when the customer cancels the sheet', async () => {
         presentPaymentSheet.mockResolvedValue({ error: { code: 'Canceled', message: 'Canceled' } });
         const actions = await run(placeOrder);
-        expect(placed(actions).payment).toEqual({ status: 'canceled' });
+        expectNotPlaced(actions, 'Payment cancelled. Your order was not placed.');
+        expect(paymentApi.confirmPaymentApi).not.toHaveBeenCalled();
     });
 
-    it('reports a card failure message', async () => {
+    it('does not place the order when the card is declined', async () => {
         presentPaymentSheet.mockResolvedValue({ error: { code: 'Failed', message: 'Your card was declined.' } });
         const actions = await run(placeOrder);
-        expect(placed(actions).payment).toEqual({ status: 'failed', error: 'Your card was declined.' });
+        expectNotPlaced(actions, 'Your card was declined. Your order was not placed.');
     });
 
-    it('does not show the sheet for an already-paid order', async () => {
+    it('does not place the order when the payment server is not set up', async () => {
+        paymentApi.createPaymentIntentApi.mockRejectedValue(new Error('Payments are not set up yet.'));
+        const actions = await run(placeOrder);
+        expectNotPlaced(actions, 'Payments are not set up yet. Your order was not placed.');
+    });
+
+    it('does not place the order when the server says it is not paid', async () => {
+        paymentApi.confirmPaymentApi.mockResolvedValue({ paid: false, status: 'requires_payment_method' });
+        const actions = await run(placeOrder);
+        expectNotPlaced(actions, "couldn't confirm your payment");
+        expect(paymentApi.confirmPaymentApi).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries confirmation while Stripe is still settling, then places it', async () => {
+        paymentApi.confirmPaymentApi
+            .mockRejectedValueOnce(new Error('network'))
+            .mockResolvedValueOnce({ paid: false, status: 'processing' })
+            .mockResolvedValueOnce({ paid: true });
+        const actions = await run(placeOrder);
+        expect(paymentApi.confirmPaymentApi).toHaveBeenCalledTimes(3);
+        expect(placed(actions)).toBeDefined();
+    });
+
+    it('does not place the order when confirmation never succeeds', async () => {
+        paymentApi.confirmPaymentApi.mockRejectedValue(new Error('network'));
+        const actions = await run(placeOrder);
+        expect(paymentApi.confirmPaymentApi).toHaveBeenCalledTimes(4);
+        expectNotPlaced(actions, "couldn't confirm your payment");
+    });
+
+    it('confirms an already-paid draft without showing the sheet again', async () => {
         paymentApi.createPaymentIntentApi.mockResolvedValue({ alreadyPaid: true });
         const actions = await run(placeOrder);
         expect(presentPaymentSheet).not.toHaveBeenCalled();
-        expect(placed(actions).payment).toEqual({ status: 'succeeded' });
+        expect(paymentApi.confirmPaymentApi).toHaveBeenCalledWith('order-1');
+        expect(placed(actions)).toBeDefined();
     });
 
-    it('still saves the order when the payment server is not set up', async () => {
-        paymentApi.createPaymentIntentApi.mockRejectedValue(new Error('Payments are not set up yet.'));
+    it('does not create a draft when Stripe is not configured in the app', async () => {
+        mockStripeConfig.STRIPE_KEY = null;
         const actions = await run(placeOrder);
-        expect(placed(actions)).toMatchObject({ data: 'order-1', payment: { status: 'failed', error: 'Payments are not set up yet.' } });
+        expect(orderApi.placeOrderApi).not.toHaveBeenCalled();
+        expectNotPlaced(actions, 'Your order was not placed.');
     });
 
     it('does not take payment when the order could not be created', async () => {
         orderApi.placeOrderApi.mockRejectedValue({ code: '22023', message: 'Your cart is empty' });
         const actions = await run(placeOrder);
         expect(paymentApi.createPaymentIntentApi).not.toHaveBeenCalled();
-        expect(actions.find(a => a.type === TYPES.PLACE_ORDER_FAIL).error).toBe('Your cart is empty');
-        expect(actions.map(a => a.type)).not.toContain(TYPES.CLEAR_CART);
-    });
-});
-
-describe('Pay now (payOrder saga)', () => {
-    const payOrder = findWorker(TYPES.PAY_ORDER_START);
-
-    it('reports success for that order', async () => {
-        const actions = await run(payOrder, { type: TYPES.PAY_ORDER_START, data: 'order-9' });
-        expect(paymentApi.createPaymentIntentApi).toHaveBeenCalledWith('order-9');
-        expect(actions).toContainEqual({ type: TYPES.PAY_ORDER_SUCCESS, data: { orderId: 'order-9', status: 'succeeded' } });
+        expectNotPlaced(actions, 'Your cart is empty');
     });
 });

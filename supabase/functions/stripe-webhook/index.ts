@@ -16,7 +16,8 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { errorResponse, json } from '../_shared/http.ts';
-import { cryptoProvider, getStripe, toCents, type Stripe } from '../_shared/stripe.ts';
+import { cryptoProvider, getStripe, type Stripe } from '../_shared/stripe.ts';
+import { markOrderPaid } from '../_shared/payments.ts';
 
 const admin = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
@@ -30,50 +31,11 @@ const now = () => new Date().toISOString();
 const findPayment = async (intentId: string) => {
     const { data, error } = await admin
         .from('payments')
-        .select('id, order_id, amount')
+        .select('id, order_id')
         .eq('stripe_payment_intent_id', intentId)
         .maybeSingle();
     if (error) throw error;
     return data;
-};
-
-const handleSucceeded = async (intent: Stripe.PaymentIntent) => {
-    const payment = await findPayment(intent.id);
-    if (!payment) {
-        console.warn('stripe-webhook: no payment row for intent', intent.id);
-        return;
-    }
-
-    const { data: order, error: orderError } = await admin
-        .from('orders')
-        .select('id, total_amount')
-        .eq('id', payment.order_id)
-        .maybeSingle();
-    if (orderError) throw orderError;
-    if (!order) return;
-
-    // Never mark paid if Stripe captured a different amount than the order.
-    if (intent.amount_received !== toCents(order.total_amount) || intent.currency !== 'cad') {
-        console.error('stripe-webhook: amount mismatch', {
-            intent: intent.id,
-            received: intent.amount_received,
-            expected: toCents(order.total_amount),
-        });
-        return;
-    }
-
-    const { error: payError } = await admin
-        .from('payments')
-        .update({ status: 'succeeded', updated_at: now() })
-        .eq('id', payment.id);
-    if (payError) throw payError;
-
-    const { error: updError } = await admin
-        .from('orders')
-        .update({ status: 'paid', updated_at: now() })
-        .eq('id', order.id)
-        .in('status', ['pending', 'payment_failed']);
-    if (updError) throw updError;
 };
 
 const setPaymentStatus = async (intent: Stripe.PaymentIntent, status: string) => {
@@ -128,7 +90,7 @@ Deno.serve(async (req) => {
         const intent = event.data.object as Stripe.PaymentIntent;
         switch (event.type) {
             case 'payment_intent.succeeded':
-                await handleSucceeded(intent);
+                await markOrderPaid(admin, intent);
                 break;
             case 'payment_intent.payment_failed':
                 await handleFailed(intent);

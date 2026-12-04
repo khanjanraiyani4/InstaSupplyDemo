@@ -17,11 +17,16 @@ const placeOrderApi = async ({ items, deliveryAddress, requestId }) => {
     return data; // order id
 };
 
-/** The signed-in customer's orders, newest first (RLS: own orders only). */
+/**
+ * The signed-in customer's orders, newest first (RLS: own orders only).
+ * Unpaid checkout drafts (pending / payment_failed) are not placed orders,
+ * so they are left out.
+ */
 const getOrdersApi = async () => {
     const { data, error } = await supabase
         .from('orders')
         .select('id, status, total_amount, delivery_address, created_at, updated_at, order_items(quantity), deliveries(status)')
+        .not('status', 'in', '(pending,payment_failed)')
         .order('created_at', { ascending: false });
     if (error) throw error;
 
