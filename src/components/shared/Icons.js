@@ -133,3 +133,37 @@ export const BoltIcon = ({ size = 14, color = '#1E9E5A' }) => (
         <Path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
     </Svg>
 );
+
+export const ClockIcon = ({ size = 24, color = Colors.ink, strokeWidth }) => (
+    <Line size={size} color={color} strokeWidth={strokeWidth}>
+        <Circle cx={12} cy={12} r={9} />
+        <Path d="M12 7v5l3 2" />
+    </Line>
+);
+
+export const RouteIcon = ({ size = 24, color = Colors.ink, strokeWidth }) => (
+    <Line size={size} color={color} strokeWidth={strokeWidth}>
+        <Circle cx={6} cy={18} r={2.5} />
+        <Circle cx={18} cy={6} r={2.5} />
+        <Path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
+    </Line>
+);
+
+export const PhoneIcon = ({ size = 18, color = Colors.ink }) => (
+    <Line size={size} color={color}>
+        <Path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />
+    </Line>
+);
+
+export const NavigateIcon = ({ size = 18, color = Colors.ink }) => (
+    <Line size={size} color={color}>
+        <Path d="m3 11 18-8-8 18-2-8-8-2Z" />
+    </Line>
+);
+
+export const BoxIcon = ({ size = 18, color = Colors.ink }) => (
+    <Line size={size} color={color}>
+        <Path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z" />
+        <Path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
+    </Line>
+);

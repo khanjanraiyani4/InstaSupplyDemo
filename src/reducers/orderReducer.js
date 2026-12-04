@@ -87,6 +87,15 @@ const orderReducer = (state = initialState, action) => {
             return { ...state, detail: { ...state.detail, driverLocation: loc } };
         }
 
+        case TYPES.ORDER_ROUTE_SUCCESS: {
+            const { deliveryId, dropoff } = action.data;
+            if (state.detail?.delivery?.id !== deliveryId) return state;
+            const delivery = dropoff
+                ? { ...state.detail.delivery, dropoff_latitude: dropoff.latitude, dropoff_longitude: dropoff.longitude }
+                : state.detail.delivery;
+            return { ...state, detail: { ...state.detail, delivery, route: action.data } };
+        }
+
         case TYPES.STOP_ORDER_TRACKING:
             return { ...state, detailError: null };
 

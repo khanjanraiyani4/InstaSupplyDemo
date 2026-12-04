@@ -7,7 +7,7 @@ export const Screens = {
     MAIN_TABS: 'MainTabs',
     ORDER_DETAILS: 'OrderDetails',
     // Driver
-    DRIVER_HOME: 'DriverHome',
+    DRIVER_TABS: 'DriverTabs',
     // Demo
     HOME: 'Home',
     DETAILS: 'Details',
@@ -19,5 +19,14 @@ export const TabIndex = {
     HOME: 0,
     CART: 1,
     ORDERS: 2,
+    PROFILE: 3,
+};
+
+// Driver bottom-tab indices — must match SCREENS in DriverTabs and
+// DRIVER_TAB_DEFS in driverBottomBar.
+export const DriverTabIndex = {
+    HOME: 0,
+    ACTIVE: 1,
+    HISTORY: 2,
     PROFILE: 3,
 };

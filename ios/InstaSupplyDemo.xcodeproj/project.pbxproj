@@ -141,6 +141,7 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				355B3CDF6934095005501ADA /* Inject Google Maps key */,
 			);
 			buildRules = (
 			);
@@ -235,6 +236,26 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-InstaSupplyDemo/Pods-InstaSupplyDemo-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		355B3CDF6934095005501ADA /* Inject Google Maps key */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../.env",
+			);
+			name = "Inject Google Maps key";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Copies GOOGLE_MAPS_API_KEY from the git-ignored .env into the BUILT\n# Info.plist (never the source one), so the key stays out of git.\nENV_FILE=\"${SRCROOT}/../.env\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nKEY=\"\"\nif [ -f \"$ENV_FILE\" ]; then\n  KEY=$(grep -E '^GOOGLE_MAPS_API_KEY=' \"$ENV_FILE\" | tail -n 1 | cut -d '=' -f 2- | tr -d '\"'\"'\"' \\r')\nfi\n/usr/libexec/PlistBuddy -c \"Delete :GMSApiKey\" \"$PLIST\" >/dev/null 2>&1 || true\n/usr/libexec/PlistBuddy -c \"Add :GMSApiKey string $KEY\" \"$PLIST\"\nif [ -z \"$KEY\" ]; then\n  echo \"warning: GOOGLE_MAPS_API_KEY is not set in .env — iOS maps will use Apple Maps.\"\nfi\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;

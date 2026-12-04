@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker } from 'react-native-maps';
 import { useDispatch, useSelector } from 'react-redux';
 
 import EmptyState from '../../components/shared/EmptyState';
+import DeliveryMap from '../../components/maps/DeliveryMap';
 import FormBanner from '../../components/auth/FormBanner';
 import StatusBadge from '../../components/shared/StatusBadge';
-import { BackIcon, PinIcon, TruckIcon } from '../../components/shared/Icons';
+import { BackIcon, PinIcon } from '../../components/shared/Icons';
 import {
     getOrdersStart,
     startOrderTracking,
@@ -16,6 +16,7 @@ import {
 import NavigationService from '../../navigations/navigationService';
 import { Colors } from '../../utils/colors';
 import { formatPrice } from '../../utils/money';
+import { formatDistance, formatDuration, formatEta } from '../../utils/deliveryStatus';
 import {
     LIVE_DELIVERY_STATUSES,
     TRACKING_STEPS,
@@ -34,10 +35,9 @@ const describeAge = (seconds) => {
     return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`;
 };
 
-// Live map of the driver's position. Region follows the driver as updates
-// stream in over Supabase Realtime.
-const DriverMap = ({ location }) => {
-    const mapRef = useRef(null);
+// Live map: driver (Supabase Realtime), pickup, drop-off and — when the
+// Routes API is configured — the driving route with an ETA.
+const DriverMap = ({ location, delivery, route }) => {
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -45,42 +45,32 @@ const DriverMap = ({ location }) => {
         return () => clearInterval(t);
     }, []);
 
-    useEffect(() => {
-        mapRef.current?.animateCamera(
-            { center: { latitude: location.latitude, longitude: location.longitude } },
-            { duration: 600 },
-        );
-    }, [location.latitude, location.longitude]);
-
-    const age = secondsAgo(location.updated_at, now);
+    const age = location ? secondsAgo(location.updated_at, now) : null;
+    const leg = route?.deliveryId === delivery?.id ? route?.route : null;
+    const pickup = { latitude: delivery?.pickup_latitude, longitude: delivery?.pickup_longitude };
+    const dropoff = { latitude: delivery?.dropoff_latitude, longitude: delivery?.dropoff_longitude };
+    const headingTo = delivery?.status === 'assigned' ? 'pickup' : 'your jobsite';
 
     return (
         <View style={styles.mapCard}>
-            <MapView
-                ref={mapRef}
-                style={styles.map}
-                initialRegion={{
-                    latitude: location.latitude,
-                    longitude: location.longitude,
-                    latitudeDelta: 0.02,
-                    longitudeDelta: 0.02,
-                }}
-                showsCompass={false}
-                toolbarEnabled={false}
-            >
-                <Marker
-                    coordinate={{ latitude: location.latitude, longitude: location.longitude }}
-                    title="Your driver"
-                >
-                    <View style={styles.driverPin}>
-                        <TruckIcon size={18} color={Colors.white} />
-                    </View>
-                </Marker>
-            </MapView>
+            <DeliveryMap
+                driver={location}
+                pickup={delivery?.status === 'assigned' ? pickup : null}
+                dropoff={dropoff}
+                polyline={leg?.polyline}
+            />
+            {!!leg && (
+                <View style={styles.etaRow}>
+                    <Text style={styles.etaBig}>{formatDuration(leg.durationSeconds)}</Text>
+                    <Text style={styles.etaText}>
+                        {formatDistance(leg.distanceMeters)} to {headingTo} · arrives ~{formatEta(leg.durationSeconds, route.fetchedAt)}
+                    </Text>
+                </View>
+            )}
             <View style={styles.mapFooter}>
                 <View style={styles.liveDot} />
                 <Text style={styles.mapFooterText}>
-                    Live · driver location updated {describeAge(age)}
+                    {location ? `Live · driver location updated ${describeAge(age)}` : "Waiting for the driver's location…"}
                 </Text>
             </View>
             {age > 120 && (
@@ -195,18 +185,7 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                     <Text style={styles.subtitle}>Placed {formatOrderDate(order.created_at)}</Text>
                 </View>
 
-                {isLive && driverLocation ? (
-                    <DriverMap location={driverLocation} />
-                ) : (
-                    isLive && (
-                        <View style={styles.mapPlaceholder}>
-                            <TruckIcon size={22} />
-                            <Text style={styles.mapPlaceholderText}>
-                                Waiting for the driver's location…
-                            </Text>
-                        </View>
-                    )
-                )}
+                {isLive && <DriverMap location={driverLocation} delivery={delivery} route={loaded.route} />}
 
                 <View style={styles.card}>
                     <Text style={styles.cardTitle}>Delivery status</Text>

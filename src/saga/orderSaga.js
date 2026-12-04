@@ -7,6 +7,8 @@ import * as cartAction from '../actions/cartAction';
 import * as TYPES from '../actions/types';
 import { orderApi } from '../api/orderApi';
 import { paymentApi } from '../api/paymentApi';
+import { driverApi } from '../api/driverApi';
+import { LIVE_DELIVERY_STATUSES } from '../utils/orderStatus';
 import { STRIPE_KEY, STRIPE_MERCHANT_NAME } from '../utils/stripeConfig';
 import { getApiErrorMessage } from '../utils/apiErrors';
 import { uuidv4 } from '../utils/uuid';
@@ -160,8 +162,32 @@ function createOrderChannel(orderId) {
     });
 }
 
+// Route + ETA for the customer while the delivery is live. Stops with
+// trackOrder (forked child). Slower retry when routing isn't configured.
+const ROUTE_REFRESH_MS = 45000;
+const ROUTE_NOT_CONFIGURED_RETRY_MS = 5 * 60000;
+
+function* pollOrderRoute() {
+    yield delay(1500); // let the order detail load first
+    while (true) {
+        let wait = ROUTE_REFRESH_MS;
+        const delivery = yield select(state => state.order.detail?.delivery);
+        if (delivery?.id && LIVE_DELIVERY_STATUSES.includes(delivery.status)) {
+            try {
+                const result = yield call(driverApi.getRouteApi, delivery.id);
+                if (result?.configured === false) wait = ROUTE_NOT_CONFIGURED_RETRY_MS;
+                yield put(orderAction.orderRouteSuccess({ deliveryId: delivery.id, ...result, fetchedAt: Date.now() }));
+            } catch (error) {
+                if (__DEV__) console.log('[order] route failed', error);
+            }
+        }
+        yield delay(wait);
+    }
+}
+
 function* trackOrder(orderId) {
     yield put(orderAction.getOrderDetailStart(orderId));
+    yield fork(pollOrderRoute);
     const channel = yield call(createOrderChannel, orderId);
     try {
         while (true) {

@@ -72,6 +72,14 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Reads KEY=value from the project's .env (used for the Google Maps SDK key).
+def readDotEnv(String name) {
+    def envFile = rootProject.file("../.env")
+    if (!envFile.exists()) return ""
+    def line = envFile.readLines().find { it.trim().startsWith("${name}=") }
+    return line ? line.substring(line.indexOf("=") + 1).trim().replaceAll(/^["']|["']$/, "") : ""
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -84,8 +92,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
-        // Google Maps key for order tracking (Android only; iOS uses Apple Maps).
-        manifestPlaceholders = [googleMapsApiKey: project.findProperty("GOOGLE_MAPS_API_KEY") ?: ""]
+        // Google Maps SDK key: Gradle property GOOGLE_MAPS_API_KEY, else the
+        // project's .env (git-ignored). Never hard-code it here.
+        manifestPlaceholders = [googleMapsApiKey: project.findProperty("GOOGLE_MAPS_API_KEY") ?: readDotEnv("GOOGLE_MAPS_API_KEY")]
     }
     signingConfigs {
         debug {

@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Driver app: live GPS while the app is open (no background tracking). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
       android:name=".MainApplication"
@@ -23,8 +26,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
-      <!-- Google Maps (order tracking). Set GOOGLE_MAPS_API_KEY in
-           android/gradle.properties or ~/.gradle/gradle.properties. -->
+      <!-- Google Maps SDK key, injected at build time from GOOGLE_MAPS_API_KEY
+           in .env (or a Gradle property). See android/app/build.gradle. -->
       <meta-data
         android:name="com.google.android.geo.API_KEY"
         android:value="${googleMapsApiKey}"/>

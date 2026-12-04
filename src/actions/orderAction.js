@@ -68,3 +68,9 @@ export function deliveryRealtimeUpdate(delivery) {
 export function driverLocationUpdate(location) {
     return { type: TYPES.DRIVER_LOCATION_UPDATE, data: location };
 }
+
+// Route + ETA for the tracked order's delivery (delivery-route function).
+// data: { deliveryId, configured, target, dropoff, route, fetchedAt }
+export function orderRouteSuccess(data) {
+    return { type: TYPES.ORDER_ROUTE_SUCCESS, data };
+}

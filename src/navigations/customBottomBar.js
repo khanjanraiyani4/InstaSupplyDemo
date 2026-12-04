@@ -18,19 +18,17 @@ const TAB_DEFS = [
 export const TAB_BAR_HEIGHT = 62;
 
 // White bar with a hairline top border (instasupply.ca nav style): active tab
-// in ink, inactive in grey, cart count as a black pill.
-export default function CustomBottomBar({ activeTab = 0, onTabPress }) {
+// in ink, inactive in grey, counts as a black pill. Shared by the customer and
+// driver apps. tabs: [{ key, label, Icon }], badges: { [key]: count }.
+export function TabBar({ tabs, activeTab = 0, onTabPress, badges = {} }) {
     const insets = useSafeAreaInsets();
-    const cartCount = useSelector(state =>
-        state.cart.items.reduce((n, i) => n + i.quantity, 0),
-    );
 
     return (
         <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 10) }]}>
             <View style={styles.bar} accessibilityRole="tablist">
-                {TAB_DEFS.map(({ key, label, Icon }) => {
+                {tabs.map(({ key, label, Icon }) => {
                     const on = activeTab === key;
-                    const showBadge = key === TabIndex.CART && cartCount > 0;
+                    const count = badges[key] ?? 0;
                     return (
                         <TouchableOpacity
                             key={key}
@@ -39,7 +37,7 @@ export default function CustomBottomBar({ activeTab = 0, onTabPress }) {
                             activeOpacity={0.7}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: on }}
-                            accessibilityLabel={showBadge ? `${label}, ${cartCount} items` : label}
+                            accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
                         >
                             <View>
                                 <Icon
@@ -47,11 +45,9 @@ export default function CustomBottomBar({ activeTab = 0, onTabPress }) {
                                     color={on ? Colors.ink : Colors.ink3}
                                     strokeWidth={on ? 2.3 : 1.9}
                                 />
-                                {showBadge && (
+                                {count > 0 && (
                                     <View style={styles.badge}>
-                                        <Text style={styles.badgeText}>
-                                            {cartCount > 99 ? '99+' : cartCount}
-                                        </Text>
+                                        <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
                                     </View>
                                 )}
                             </View>
@@ -61,6 +57,21 @@ export default function CustomBottomBar({ activeTab = 0, onTabPress }) {
                 })}
             </View>
         </View>
+    );
+}
+
+// Customer tabs, with the cart count on the Cart tab.
+export default function CustomBottomBar({ activeTab = 0, onTabPress }) {
+    const cartCount = useSelector(state =>
+        state.cart.items.reduce((n, i) => n + i.quantity, 0),
+    );
+    return (
+        <TabBar
+            tabs={TAB_DEFS}
+            activeTab={activeTab}
+            onTabPress={onTabPress}
+            badges={{ [TabIndex.CART]: cartCount }}
+        />
     );
 }
 

@@ -3,6 +3,7 @@ import { all, call, fork, put, select, take, takeLatest } from 'redux-saga/effec
 
 import { supabase } from '../api/supabase';
 import { authApi, PROFILE_NOT_FOUND } from '../api/authApi';
+import { driverApi } from '../api/driverApi';
 import * as authAction from '../actions/authAction';
 import * as TYPES from '../actions/types';
 import { getAuthErrorMessage } from '../utils/authErrors';
@@ -108,6 +109,20 @@ function* forgotPassword(action) {
 
 // ── Logout ───────────────────────────────────────────────────────────────────
 function* logout() {
+    // A driver who logs out stops receiving deliveries (best effort; needs the
+    // session, so it runs before signing out).
+    const { role, isOnline } = yield select(state => ({
+        role: state.auth.profile?.role,
+        isOnline: state.driver?.isOnline,
+    }));
+    if (role === 'driver' && isOnline) {
+        try {
+            yield call(driverApi.setOnlineApi, false);
+        } catch (error) {
+            if (__DEV__) console.log('[auth] going offline failed', error);
+        }
+    }
+
     // Reset state first so the SIGNED_OUT listener below sees we initiated it.
     yield put(authAction.logout());
     try {

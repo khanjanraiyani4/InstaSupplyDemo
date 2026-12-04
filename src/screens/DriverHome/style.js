@@ -4,38 +4,44 @@ import { Colors } from '../../utils/colors';
 import { Fonts } from '../../utils/typography';
 
 export default StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: Colors.white,
+    scroll: {
+        paddingBottom: 120, // room for the floating "new delivery" banner
     },
-    content: {
-        flex: 1,
-        padding: 24,
+    banner: {
+        marginHorizontal: 16,
     },
-    hero: {
-        flex: 1,
-        justifyContent: 'center',
-    },
-    eyebrow: {
-        marginBottom: 14,
-        fontFamily: Fonts.mono,
-        fontSize: 12,
-        letterSpacing: 1.9,
-        textTransform: 'uppercase',
-        color: Colors.ink3,
-    },
-    title: {
+    sectionTitle: {
+        marginHorizontal: 20,
+        marginTop: 8,
+        marginBottom: 12,
         fontFamily: Fonts.extraBold,
-        fontSize: 38,
-        lineHeight: 40,
-        letterSpacing: -1.6,
+        fontSize: 20,
+        letterSpacing: -0.5,
         color: Colors.ink,
     },
-    subtitle: {
-        marginTop: 14,
-        fontFamily: Fonts.regular,
-        fontSize: 17,
-        lineHeight: 25,
+    stats: {
+        flexDirection: 'row',
+        gap: 10,
+        marginHorizontal: 16,
+        marginBottom: 18,
+    },
+    stat: {
+        flex: 1,
+        paddingVertical: 16,
+        paddingHorizontal: 14,
+        borderRadius: 18,
+        backgroundColor: Colors.surface,
+    },
+    statValue: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 24,
+        letterSpacing: -0.8,
+        color: Colors.ink,
+    },
+    statLabel: {
+        marginTop: 4,
+        fontFamily: Fonts.medium,
+        fontSize: 12.5,
         color: Colors.ink2,
     },
 });

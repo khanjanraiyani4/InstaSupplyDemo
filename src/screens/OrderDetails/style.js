@@ -68,8 +68,25 @@ export default StyleSheet.create({
         borderColor: Colors.line,
         backgroundColor: Colors.white,
     },
-    map: {
-        height: 230,
+    etaRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        flexWrap: 'wrap',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingTop: 14,
+    },
+    etaBig: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 22,
+        letterSpacing: -0.6,
+        color: Colors.ink,
+    },
+    etaText: {
+        flexShrink: 1,
+        fontFamily: Fonts.semiBold,
+        fontSize: 13.5,
+        color: Colors.ink2,
     },
     driverPin: {
         width: 38,

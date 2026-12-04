@@ -4,12 +4,16 @@ import homeReducer from './homeReducer';
 import authReducer from './authReducer';
 import cartReducer from './cartReducer';
 import orderReducer from './orderReducer';
+import driverReducer from './driverReducer';
+import driverSettingsReducer from './driverSettingsReducer';
 
 const rootReducer = combineReducers({
     home: homeReducer,
     auth: authReducer,
     cart: cartReducer,
     order: orderReducer,
+    driver: driverReducer,
+    driverSettings: driverSettingsReducer,
 });
 
 export default (state, action) => {

@@ -49,7 +49,9 @@ const getOrderDetailApi = async (orderId) => {
         .select(
             'id, status, total_amount, delivery_address, created_at, updated_at, ' +
                 'order_items(id, product_name, quantity, unit_price, subtotal), ' +
-                'deliveries(id, order_id, driver_id, status, assigned_at, picked_up_at, delivered_at)',
+                'deliveries(id, order_id, driver_id, status, assigned_at, picked_up_at, delivered_at, ' +
+                'pickup_name, pickup_address, pickup_latitude, pickup_longitude, ' +
+                'dropoff_address, dropoff_latitude, dropoff_longitude)',
         )
         .eq('id', orderId)
         .maybeSingle();

@@ -12,7 +12,7 @@ import Home from '../screens/Home';
 import Details from '../screens/Details';
 import MainTabs from '../screens/MainTabs';
 import OrderDetails from '../screens/OrderDetails';
-import DriverHome from '../screens/DriverHome';
+import DriverTabs from '../screens/DriverTabs';
 import Login from '../screens/Login';
 import Signup from '../screens/Signup';
 import ForgotPassword from '../screens/ForgotPassword';
@@ -50,7 +50,7 @@ export function registerScreens() {
     register(Screens.FORGOT_PASSWORD, ForgotPassword);
     register(Screens.MAIN_TABS, MainTabs);
     register(Screens.ORDER_DETAILS, OrderDetails);
-    register(Screens.DRIVER_HOME, DriverHome);
+    register(Screens.DRIVER_TABS, DriverTabs);
     register(Screens.HOME, Home);
     register(Screens.DETAILS, Details);
 }

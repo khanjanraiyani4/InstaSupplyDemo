@@ -7,6 +7,9 @@ jest.mock('@stripe/stripe-react-native', () => ({
 jest.mock('../src/api/orderApi', () => ({
     orderApi: { placeOrderApi: jest.fn(), getOrdersApi: jest.fn(), getOrderDetailApi: jest.fn() },
 }));
+jest.mock('../src/api/driverApi', () => ({
+    driverApi: { getRouteApi: jest.fn() },
+}));
 jest.mock('../src/api/paymentApi', () => ({
     paymentApi: { createPaymentIntentApi: jest.fn(), confirmPaymentApi: jest.fn() },
 }));

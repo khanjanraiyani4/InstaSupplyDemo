@@ -1,33 +1,84 @@
-import React from 'react';
-import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useMemo } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
-import BrandLogo from '../../components/shared/BrandLogo';
-import PrimaryButton from '../../components/shared/PrimaryButton';
-import { logoutStart } from '../../actions/authAction';
+import FormBanner from '../../components/auth/FormBanner';
+import DeliveryCard from '../../components/driver/DeliveryCard';
+import OnlineToggle from '../../components/driver/OnlineToggle';
+import EmptyState from '../../components/shared/EmptyState';
+import TabHeader from '../../components/shared/TabHeader';
+import { TruckIcon } from '../../components/shared/Icons';
+import { getDriverDashboardStart } from '../../actions/driverAction';
+import { Colors } from '../../utils/colors';
+import { formatPrice } from '../../utils/money';
+import { sortActive, todaySummary } from '../../utils/deliveryStatus';
 import styles from './style';
 
-// Placeholder for approved drivers until the driver app is built.
-const DriverHome = () => {
+const Stat = ({ value, label }) => (
+    <View style={styles.stat}>
+        <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+            {value}
+        </Text>
+        <Text style={styles.statLabel}>{label}</Text>
+    </View>
+);
+
+/** Driver Home: online toggle, today's summary, assigned deliveries. */
+const DriverHome = ({ onOpenDelivery }) => {
     const dispatch = useDispatch();
     const name = useSelector(state => state.auth.profile?.full_name);
+    const { deliveries, isOnline, loading, loaded, error } = useSelector(state => state.driver);
+
+    const active = useMemo(() => sortActive(deliveries), [deliveries]);
+    const today = useMemo(() => todaySummary(deliveries), [deliveries]);
+    const firstName = (name || '').trim().split(/\s+/)[0];
 
     return (
-        <SafeAreaView style={styles.safeArea}>
-            <View style={styles.content}>
-                <BrandLogo size={22} />
-                <View style={styles.hero}>
-                    <Text style={styles.eyebrow}>For drivers</Text>
-                    <Text style={styles.title}>Deliver materials across your city.</Text>
-                    <Text style={styles.subtitle}>
-                        {name ? `Welcome, ${name}. ` : ''}Your driver account is approved. The driver
-                        dashboard is coming next.
-                    </Text>
+        <ScrollView
+            contentContainerStyle={styles.scroll}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+                <RefreshControl
+                    refreshing={loaded && loading}
+                    onRefresh={() => dispatch(getDriverDashboardStart())}
+                    tintColor={Colors.ink}
+                />
+            }
+        >
+            <TabHeader eyebrow="Driver" title={firstName ? `Hi, ${firstName}` : 'Dashboard'} />
+
+            {!!error && (
+                <View style={styles.banner}>
+                    <FormBanner error={error} />
                 </View>
-                <PrimaryButton title="Log out" variant="ghost" onPress={() => dispatch(logoutStart())} />
+            )}
+
+            <OnlineToggle />
+
+            <Text style={styles.sectionTitle}>Today</Text>
+            <View style={styles.stats}>
+                <Stat value={today.delivered} label="Delivered" />
+                <Stat value={today.active} label="Active" />
+                <Stat value={formatPrice(today.value)} label="Order value" />
             </View>
-        </SafeAreaView>
+
+            <Text style={styles.sectionTitle}>Assigned deliveries</Text>
+            {active.length ? (
+                active.map(d => <DeliveryCard key={d.id} delivery={d} onPress={() => onOpenDelivery?.(d.id)} />)
+            ) : (
+                <EmptyState
+                    icon={<TruckIcon size={30} color={Colors.ink} />}
+                    title={!loaded ? 'Loading…' : isOnline ? 'Waiting for deliveries' : 'No deliveries'}
+                    text={
+                        !loaded
+                            ? null
+                            : isOnline
+                            ? 'Paid orders are assigned to you automatically. Keep the app open.'
+                            : 'Go online to start receiving deliveries.'
+                    }
+                />
+            )}
+        </ScrollView>
     );
 };
 

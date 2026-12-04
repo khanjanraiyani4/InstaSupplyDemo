@@ -18,7 +18,7 @@ const enhancers = [applyMiddleware(...middleware)];
 const persistConfig = {
     key: 'instaSupply',
     storage: mmkvReduxStorage,
-    whitelist: ['cart'],
+    whitelist: ['cart', 'driverSettings'],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

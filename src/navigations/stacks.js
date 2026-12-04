@@ -50,7 +50,7 @@ export const customerStack = {
     },
 };
 
-// Driver flow (approved drivers).
+// Driver flow — DriverTabs renders the active tab plus the driver bottom bar.
 export const driverStack = {
     root: {
         stack: {
@@ -58,7 +58,7 @@ export const driverStack = {
             children: [
                 {
                     component: {
-                        name: Screens.DRIVER_HOME,
+                        name: Screens.DRIVER_TABS,
                         options: whiteScreen,
                     },
                 },
