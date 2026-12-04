@@ -1,4 +1,18 @@
 import { Screens } from '../utils/strings';
+import { Colors } from '../utils/colors';
+
+const whiteScreen = {
+    topBar: {
+        visible: false,
+    },
+    statusBar: {
+        style: 'dark',
+        backgroundColor: Colors.white,
+    },
+    layout: {
+        componentBackgroundColor: Colors.white,
+    },
+};
 
 // Auth Stack — before login. Signup / Forgot Password are pushed onto it.
 export const authStack = {
@@ -9,18 +23,7 @@ export const authStack = {
                 {
                     component: {
                         name: Screens.LOGIN,
-                        options: {
-                            topBar: {
-                                visible: false,
-                            },
-                            statusBar: {
-                                style: 'dark',
-                                backgroundColor: '#FFFFFF',
-                            },
-                            layout: {
-                                componentBackgroundColor: '#FFFFFF',
-                            },
-                        },
+                        options: whiteScreen,
                     },
                 },
             ],
@@ -28,25 +31,41 @@ export const authStack = {
     },
 };
 
-// Main app flow — a single stack with Home as its root.
-export const mainStack = {
+// Customer flow — a single MainTabs component renders the active tab plus the
+// custom (JS) bottom bar, like the Haus des Döners app. Order details are
+// pushed onto this stack.
+export const customerStack = {
     root: {
         stack: {
-            id: 'MAIN_STACK',
+            id: 'CUSTOMER_STACK',
             children: [
                 {
                     component: {
-                        name: Screens.HOME,
-                        options: {
-                            topBar: {
-                                title: {
-                                    text: 'InstaSupply',
-                                },
-                            },
-                        },
+                        name: Screens.MAIN_TABS,
+                        options: whiteScreen,
                     },
                 },
             ],
         },
     },
 };
+
+// Driver flow (approved drivers).
+export const driverStack = {
+    root: {
+        stack: {
+            id: 'DRIVER_STACK',
+            children: [
+                {
+                    component: {
+                        name: Screens.DRIVER_HOME,
+                        options: whiteScreen,
+                    },
+                },
+            ],
+        },
+    },
+};
+
+// Options for screens pushed on top of the tabs (e.g. order details).
+export const pushedScreenOptions = whiteScreen;

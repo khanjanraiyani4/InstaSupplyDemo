@@ -1,5 +1,5 @@
 import { Navigation } from 'react-native-navigation';
-import { authStack, mainStack } from './stacks';
+import { authStack, customerStack, driverStack, pushedScreenOptions } from './stacks';
 
 // Track current screen name
 let currentScreenName = null;
@@ -19,9 +19,10 @@ function startAuthFlow() {
     Navigation.setRoot(authStack);
 }
 
-// Go to main app flow
-function startMainFlow() {
-    Navigation.setRoot(mainStack);
+// Go to the signed-in app: drivers get the driver flow, everyone else
+// (customers, pending driver applicants) gets the customer tabs.
+function startMainFlow(role) {
+    Navigation.setRoot(role === 'driver' ? driverStack : customerStack);
 }
 
 // Push a new screen
@@ -38,6 +39,11 @@ export function navigationPush(
             options,
         },
     });
+}
+
+// Push a full-screen page (no native top bar, white background)
+function pushScreen(componentId, screenName, passProps = {}) {
+    navigationPush(componentId, screenName, passProps, pushedScreenOptions);
 }
 
 // Pop current screen
@@ -125,6 +131,7 @@ export default {
     startAuthFlow,
     startMainFlow,
     navigationPush,
+    pushScreen,
     pop,
     popToRoot,
     showModal,

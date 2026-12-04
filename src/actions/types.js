@@ -35,3 +35,35 @@ export const CLEAR_AUTH_STATUS = 'CLEAR_AUTH_STATUS';
 // Logout request (handled by authSaga) → LOGOUT wipes every reducer.
 export const LOGOUT_START = 'LOGOUT_START';
 export const LOGOUT = 'LOGOUT';
+
+// ── Cart (client-side; prices are re-checked by the server on checkout) ──
+export const ADD_TO_CART = 'ADD_TO_CART';
+export const INCREMENT_CART_ITEM = 'INCREMENT_CART_ITEM';
+export const DECREMENT_CART_ITEM = 'DECREMENT_CART_ITEM';
+export const REMOVE_FROM_CART = 'REMOVE_FROM_CART';
+export const CLEAR_CART = 'CLEAR_CART';
+export const SET_DELIVERY_ADDRESS = 'SET_DELIVERY_ADDRESS';
+// Idempotency key for the checkout in progress (one order per key).
+export const SET_CHECKOUT_REQUEST_ID = 'SET_CHECKOUT_REQUEST_ID';
+
+// ── Orders ──
+export const PLACE_ORDER_START = 'PLACE_ORDER_START';
+export const PLACE_ORDER_SUCCESS = 'PLACE_ORDER_SUCCESS';
+export const PLACE_ORDER_FAIL = 'PLACE_ORDER_FAIL';
+export const CLEAR_PLACED_ORDER = 'CLEAR_PLACED_ORDER';
+export const CLEAR_PLACE_ERROR = 'CLEAR_PLACE_ERROR';
+
+export const GET_ORDERS_START = 'GET_ORDERS_START';
+export const GET_ORDERS_SUCCESS = 'GET_ORDERS_SUCCESS';
+export const GET_ORDERS_FAIL = 'GET_ORDERS_FAIL';
+
+export const GET_ORDER_DETAIL_START = 'GET_ORDER_DETAIL_START';
+export const GET_ORDER_DETAIL_SUCCESS = 'GET_ORDER_DETAIL_SUCCESS';
+export const GET_ORDER_DETAIL_FAIL = 'GET_ORDER_DETAIL_FAIL';
+
+// ── Live order tracking (Supabase Realtime) ──
+export const START_ORDER_TRACKING = 'START_ORDER_TRACKING';
+export const STOP_ORDER_TRACKING = 'STOP_ORDER_TRACKING';
+export const ORDER_REALTIME_UPDATE = 'ORDER_REALTIME_UPDATE';
+export const DELIVERY_REALTIME_UPDATE = 'DELIVERY_REALTIME_UPDATE';
+export const DRIVER_LOCATION_UPDATE = 'DRIVER_LOCATION_UPDATE';

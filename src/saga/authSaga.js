@@ -36,8 +36,9 @@ function* restoreSession() {
         return;
     }
 
+    let profile = null;
     try {
-        const profile = yield call(authApi.getProfileApi, session.user.id);
+        profile = yield call(authApi.getProfileApi, session.user.id);
         if (!profile) {
             // Session for a user whose profile is gone (e.g. account deleted).
             yield call(authApi.signOutApi);
@@ -45,14 +46,13 @@ function* restoreSession() {
             yield call(NavigationService.startAuthFlow);
             return;
         }
-        yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile }));
     } catch (error) {
         // Offline at launch: keep the user signed in with the stored session;
-        // the profile can be loaded later.
+        // the profile can be loaded later (opens the customer tabs).
         if (__DEV__) console.log('[auth] restore: profile fetch failed', error);
-        yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile: null }));
     }
-    yield call(NavigationService.startMainFlow);
+    yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile }));
+    yield call(NavigationService.startMainFlow, profile?.role);
 }
 
 // ── Login ────────────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ function* login(action) {
         const profile = yield call(loadProfileOrSignOut, user);
 
         yield put(authAction.getLoginSuccess({ user: toAuthUser(user), profile }));
-        yield call(NavigationService.startMainFlow);
+        yield call(NavigationService.startMainFlow, profile?.role);
     } catch (error) {
         yield put(authAction.getLoginFailure(getAuthErrorMessage(error)));
     }
@@ -85,7 +85,7 @@ function* signup(action) {
 
         const profile = yield call(loadProfileOrSignOut, user);
         yield put(authAction.getSignupSuccess({ user: toAuthUser(user), profile }));
-        yield call(NavigationService.startMainFlow);
+        yield call(NavigationService.startMainFlow, profile?.role);
     } catch (error) {
         yield put(authAction.getSignupFailure(getAuthErrorMessage(error)));
     }

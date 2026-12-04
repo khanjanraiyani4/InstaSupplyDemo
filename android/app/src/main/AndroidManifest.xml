@@ -23,5 +23,10 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
+      <!-- Google Maps (order tracking). Set GOOGLE_MAPS_API_KEY in
+           android/gradle.properties or ~/.gradle/gradle.properties. -->
+      <meta-data
+        android:name="com.google.android.geo.API_KEY"
+        android:value="${googleMapsApiKey}"/>
     </application>
 </manifest>

@@ -1,0 +1,267 @@
+import { StyleSheet } from 'react-native';
+
+import { Colors } from '../../utils/colors';
+import { Fonts } from '../../utils/typography';
+
+export default StyleSheet.create({
+    safeArea: {
+        flex: 1,
+        backgroundColor: Colors.white,
+    },
+    flex: {
+        flex: 1,
+    },
+    loader: {
+        marginTop: 60,
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 8,
+    },
+    back: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: Colors.line,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    headerTitle: {
+        fontFamily: Fonts.bold,
+        fontSize: 16,
+        color: Colors.ink,
+    },
+    scroll: {
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 40,
+    },
+    hero: {
+        paddingHorizontal: 4,
+        paddingTop: 8,
+        paddingBottom: 20,
+    },
+    title: {
+        marginTop: 14,
+        fontFamily: Fonts.extraBold,
+        fontSize: 34,
+        lineHeight: 37,
+        letterSpacing: -1.4,
+        color: Colors.ink,
+    },
+    subtitle: {
+        marginTop: 6,
+        fontFamily: Fonts.regular,
+        fontSize: 15,
+        color: Colors.ink2,
+    },
+    mapCard: {
+        marginBottom: 14,
+        borderRadius: 22,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: Colors.line,
+        backgroundColor: Colors.white,
+    },
+    map: {
+        height: 230,
+    },
+    driverPin: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: Colors.ink,
+        borderWidth: 3,
+        borderColor: Colors.white,
+    },
+    mapFooter: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+    },
+    liveDot: {
+        width: 7,
+        height: 7,
+        borderRadius: 4,
+        backgroundColor: '#1E9E5A',
+    },
+    mapFooterText: {
+        fontFamily: Fonts.semiBold,
+        fontSize: 13,
+        color: Colors.ink2,
+    },
+    stale: {
+        paddingHorizontal: 16,
+        paddingBottom: 12,
+        fontFamily: Fonts.regular,
+        fontSize: 12.5,
+        color: Colors.ink3,
+    },
+    mapPlaceholder: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        marginBottom: 14,
+        padding: 18,
+        borderRadius: 22,
+        backgroundColor: Colors.surface,
+    },
+    mapPlaceholderText: {
+        fontFamily: Fonts.semiBold,
+        fontSize: 14,
+        color: Colors.ink2,
+    },
+    card: {
+        marginBottom: 14,
+        padding: 18,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: Colors.line,
+        backgroundColor: Colors.white,
+    },
+    cardTitle: {
+        marginBottom: 16,
+        fontFamily: Fonts.extraBold,
+        fontSize: 18,
+        letterSpacing: -0.4,
+        color: Colors.ink,
+    },
+    cardLabel: {
+        fontFamily: Fonts.mono,
+        fontSize: 11,
+        letterSpacing: 1.6,
+        textTransform: 'uppercase',
+        color: Colors.ink3,
+    },
+    // Timeline (instasupply.ca `.scr-track`: 18px dots, filled ink when done)
+    timeline: {
+        paddingLeft: 2,
+    },
+    step: {
+        flexDirection: 'row',
+    },
+    stepRail: {
+        alignItems: 'center',
+        width: 18,
+    },
+    dot: {
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        borderWidth: 2,
+        borderColor: Colors.line,
+        backgroundColor: Colors.white,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    dotDone: {
+        borderColor: Colors.ink,
+        backgroundColor: Colors.ink,
+    },
+    dotInner: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: Colors.white,
+    },
+    rail: {
+        flex: 1,
+        width: 2,
+        minHeight: 18,
+        marginVertical: 3,
+        backgroundColor: Colors.line,
+    },
+    railDone: {
+        backgroundColor: Colors.ink,
+    },
+    stepBody: {
+        flex: 1,
+        paddingLeft: 14,
+        paddingBottom: 18,
+    },
+    stepBodyLast: {
+        paddingBottom: 0,
+    },
+    stepTitle: {
+        fontFamily: Fonts.bold,
+        fontSize: 15,
+        lineHeight: 19,
+        color: Colors.ink,
+    },
+    stepTitleMuted: {
+        fontFamily: Fonts.medium,
+        color: Colors.ink3,
+    },
+    stepCaption: {
+        marginTop: 3,
+        fontFamily: Fonts.regular,
+        fontSize: 13.5,
+        lineHeight: 19,
+        color: Colors.ink2,
+    },
+    addressRow: {
+        flexDirection: 'row',
+        gap: 12,
+    },
+    addressText: {
+        marginTop: 4,
+        fontFamily: Fonts.semiBold,
+        fontSize: 15,
+        lineHeight: 21,
+        color: Colors.ink,
+    },
+    itemRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+        marginBottom: 12,
+    },
+    itemQty: {
+        minWidth: 28,
+        fontFamily: Fonts.monoBold,
+        fontSize: 13,
+        lineHeight: 20,
+        color: Colors.ink3,
+    },
+    itemName: {
+        flex: 1,
+        fontFamily: Fonts.semiBold,
+        fontSize: 14.5,
+        lineHeight: 20,
+        color: Colors.ink,
+    },
+    itemPrice: {
+        fontFamily: Fonts.bold,
+        fontSize: 14.5,
+        lineHeight: 20,
+        color: Colors.ink,
+    },
+    totalRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 4,
+        paddingTop: 14,
+        borderTopWidth: 1,
+        borderTopColor: Colors.line,
+    },
+    totalLabel: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 17,
+        color: Colors.ink,
+    },
+    totalValue: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 19,
+        letterSpacing: -0.4,
+        color: Colors.ink,
+    },
+});

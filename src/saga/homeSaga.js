@@ -15,10 +15,11 @@ function* getDemo(action) {
 
 function* getProducts() {
     try {
-        const response = yield call(homeApi.getProductsApi);
+        const products = yield call(homeApi.getProductsApi);
 
-        yield put(homeAction.getProductsSuccess(response.data));
+        yield put(homeAction.getProductsSuccess(products));
     } catch (error) {
+        if (__DEV__) console.log('[home] getProducts failed', error);
         yield put(homeAction.getProductsFailure());
     }
 }
