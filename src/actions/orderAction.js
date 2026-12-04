@@ -5,8 +5,9 @@ export const placeOrderStart = () => {
     return { type: TYPES.PLACE_ORDER_START };
 };
 
-export function placeOrderSuccess(orderId) {
-    return { type: TYPES.PLACE_ORDER_SUCCESS, data: orderId };
+// payment: { status: 'succeeded' | 'canceled' | 'failed', error? }
+export function placeOrderSuccess(orderId, payment) {
+    return { type: TYPES.PLACE_ORDER_SUCCESS, data: orderId, payment };
 }
 
 export function placeOrderFailure(error) {
@@ -19,6 +20,24 @@ export const clearPlacedOrder = () => {
 
 export const clearPlaceError = () => {
     return { type: TYPES.CLEAR_PLACE_ERROR };
+};
+
+// ── Pay for an existing order (Stripe payment sheet) ──
+export const payOrderStart = (orderId) => {
+    return { type: TYPES.PAY_ORDER_START, data: orderId };
+};
+
+// result: { orderId, status: 'succeeded' | 'canceled' }
+export function payOrderSuccess(result) {
+    return { type: TYPES.PAY_ORDER_SUCCESS, data: result };
+}
+
+export function payOrderFailure(orderId, error) {
+    return { type: TYPES.PAY_ORDER_FAIL, data: orderId, error };
+}
+
+export const clearPaymentStatus = () => {
+    return { type: TYPES.CLEAR_PAYMENT_STATUS };
 };
 
 // ── Order history ──

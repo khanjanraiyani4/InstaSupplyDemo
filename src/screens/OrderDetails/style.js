@@ -60,6 +60,33 @@ export default StyleSheet.create({
         fontSize: 15,
         color: Colors.ink2,
     },
+    payCard: {
+        marginBottom: 14,
+        padding: 18,
+        borderRadius: 22,
+        backgroundColor: Colors.surface,
+    },
+    payTitle: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 18,
+        letterSpacing: -0.4,
+        color: Colors.ink,
+    },
+    payText: {
+        marginTop: 6,
+        marginBottom: 16,
+        fontFamily: Fonts.regular,
+        fontSize: 14.5,
+        lineHeight: 21,
+        color: Colors.ink2,
+    },
+    payNote: {
+        marginTop: 12,
+        fontFamily: Fonts.medium,
+        fontSize: 12.5,
+        color: Colors.ink3,
+        textAlign: 'center',
+    },
     mapCard: {
         marginBottom: 14,
         borderRadius: 22,

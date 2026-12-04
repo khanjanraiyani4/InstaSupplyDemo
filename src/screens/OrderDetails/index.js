@@ -7,8 +7,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import EmptyState from '../../components/shared/EmptyState';
 import FormBanner from '../../components/auth/FormBanner';
 import StatusBadge from '../../components/shared/StatusBadge';
+import PrimaryButton from '../../components/shared/PrimaryButton';
 import { BackIcon, PinIcon, TruckIcon } from '../../components/shared/Icons';
-import { getOrdersStart, startOrderTracking, stopOrderTracking } from '../../actions/orderAction';
+import {
+    clearPaymentStatus,
+    getOrdersStart,
+    payOrderStart,
+    startOrderTracking,
+    stopOrderTracking,
+} from '../../actions/orderAction';
 import NavigationService from '../../navigations/navigationService';
 import { Colors } from '../../utils/colors';
 import { formatPrice } from '../../utils/money';
@@ -117,9 +124,36 @@ const Timeline = ({ order, delivery }) => {
     );
 };
 
-const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
+const UNPAID = ['pending', 'payment_failed'];
+
+/** Banner text for what just happened with the payment. */
+const paymentNotice = (order, checkoutPayment, payment) => {
+    const latest = payment?.orderId === order.id ? payment : checkoutPayment;
+    if (order.status === 'paid' && latest?.status === 'succeeded') {
+        return { message: 'Payment confirmed. Your supplier is preparing the order.' };
+    }
+    if (!UNPAID.includes(order.status)) return null;
+    if (latest?.status === 'succeeded') {
+        return { message: 'Payment received! Confirming it with Stripe…' };
+    }
+    if (latest?.status === 'failed') {
+        return { error: latest.error || 'Payment failed. Please try again.' };
+    }
+    if (latest?.status === 'canceled') {
+        return { message: 'Order saved. Complete payment to send it to the supplier.' };
+    }
+    if (order.status === 'payment_failed') {
+        return { error: 'Your last payment attempt failed. Please try again.' };
+    }
+    return null;
+};
+
+const OrderDetails = ({ componentId, orderId, justPlaced = false, checkoutPayment = null }) => {
     const dispatch = useDispatch();
-    const { detail, detailLoading, detailError } = useSelector(state => state.order);
+    const { detail, detailLoading, detailError, paying, payment } = useSelector(state => state.order);
+
+    // Forget "Pay now" results when leaving the screen.
+    useEffect(() => () => dispatch(clearPaymentStatus()), [dispatch]);
 
     // Track while this screen is open; refresh the list when leaving.
     useEffect(() => {
@@ -168,13 +202,22 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
 
     const { order, items, delivery, driverLocation } = loaded;
     const isLive = LIVE_DELIVERY_STATUSES.includes(delivery?.status);
+    const notice = paymentNotice(order, checkoutPayment, payment);
+    const awaitingConfirmation =
+        UNPAID.includes(order.status) &&
+        (payment?.orderId === order.id ? payment : checkoutPayment)?.status === 'succeeded';
+    const canPay = UNPAID.includes(order.status) && !awaitingConfirmation;
 
     return (
         <SafeAreaView style={styles.safeArea} edges={['top']}>
             {header}
             <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-                {justPlaced && (
-                    <FormBanner message="Order placed! We'll keep this page updated as it moves." />
+                {notice ? (
+                    <FormBanner error={notice.error} message={notice.message} />
+                ) : (
+                    justPlaced && (
+                        <FormBanner message="Order placed! We'll keep this page updated as it moves." />
+                    )
                 )}
 
                 <View style={styles.hero}>
@@ -190,6 +233,23 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                     </Text>
                     <Text style={styles.subtitle}>Placed {formatOrderDate(order.created_at)}</Text>
                 </View>
+
+                {canPay && (
+                    <View style={styles.payCard}>
+                        <Text style={styles.payTitle}>Payment needed</Text>
+                        <Text style={styles.payText}>
+                            Your order is saved. Pay now to send it to the supplier.
+                        </Text>
+                        <PrimaryButton
+                            title={`Pay now · ${formatPrice(order.total_amount)}`}
+                            onPress={() => dispatch(payOrderStart(order.id))}
+                            loading={paying}
+                        />
+                        <Text style={styles.payNote}>
+                            Secure card payment by Stripe · Test card 4242 4242 4242 4242
+                        </Text>
+                    </View>
+                )}
 
                 {isLive && driverLocation ? (
                     <DriverMap location={driverLocation} />

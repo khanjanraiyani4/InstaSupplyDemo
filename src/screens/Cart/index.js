@@ -152,10 +152,13 @@ const Cart = ({ onNavigateTab }) => {
                 <View style={styles.checkout}>
                     <FormBanner error={placeError} />
                     <PrimaryButton
-                        title={`Place order · ${formatPrice(subtotal)}`}
+                        title={`Pay ${formatPrice(subtotal)}`}
                         onPress={onPlaceOrder}
                         loading={placing}
                     />
+                    <Text style={styles.secure}>
+                        Secure card payment by Stripe · Test mode: use card 4242 4242 4242 4242
+                    </Text>
                 </View>
             </ScrollView>
         </KeyboardAvoidingView>

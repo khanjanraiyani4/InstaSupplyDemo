@@ -50,7 +50,7 @@ const CartBar = ({ onOpen }) => {
 const MainTabs = (props) => {
     const dispatch = useDispatch();
     const [activeTab, setActiveTab] = useState(TabIndex.HOME);
-    const lastPlacedOrderId = useSelector(state => state.order.lastPlacedOrderId);
+    const { lastPlacedOrderId, lastPlacedPayment } = useSelector(state => state.order);
     const { componentId } = props;
 
     // Order placed → land on Orders and open the new order's tracking screen.
@@ -61,8 +61,9 @@ const MainTabs = (props) => {
         NavigationService.pushScreen(componentId, Screens.ORDER_DETAILS, {
             orderId: lastPlacedOrderId,
             justPlaced: true,
+            checkoutPayment: lastPlacedPayment,
         });
-    }, [lastPlacedOrderId, componentId, dispatch]);
+    }, [lastPlacedOrderId, lastPlacedPayment, componentId, dispatch]);
 
     const ActiveScreen = SCREENS[activeTab];
 

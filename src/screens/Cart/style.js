@@ -133,4 +133,12 @@ export default StyleSheet.create({
         marginHorizontal: 16,
         marginTop: 4,
     },
+    secure: {
+        marginTop: 12,
+        fontFamily: Fonts.medium,
+        fontSize: 12.5,
+        lineHeight: 18,
+        color: Colors.ink3,
+        textAlign: 'center',
+    },
 });

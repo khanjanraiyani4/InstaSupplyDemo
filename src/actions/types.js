@@ -67,3 +67,10 @@ export const STOP_ORDER_TRACKING = 'STOP_ORDER_TRACKING';
 export const ORDER_REALTIME_UPDATE = 'ORDER_REALTIME_UPDATE';
 export const DELIVERY_REALTIME_UPDATE = 'DELIVERY_REALTIME_UPDATE';
 export const DRIVER_LOCATION_UPDATE = 'DRIVER_LOCATION_UPDATE';
+
+// ── Payments (Stripe) ──
+// Pay for an existing unpaid order (e.g. "Pay now" on the order screen).
+export const PAY_ORDER_START = 'PAY_ORDER_START';
+export const PAY_ORDER_SUCCESS = 'PAY_ORDER_SUCCESS';
+export const PAY_ORDER_FAIL = 'PAY_ORDER_FAIL';
+export const CLEAR_PAYMENT_STATUS = 'CLEAR_PAYMENT_STATUS';

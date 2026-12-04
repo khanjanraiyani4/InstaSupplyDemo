@@ -449,6 +449,13 @@
     }
   },
 
+  // Per-function settings. Stripe calls the webhook without a Supabase JWT; it
+  // is authenticated by verifying the Stripe-Signature header instead.
+  "functions": {
+    "stripe-webhook": {
+      "verify_jwt": false
+    }
+  },
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

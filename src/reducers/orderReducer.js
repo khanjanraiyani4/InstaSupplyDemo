@@ -11,6 +11,11 @@ const initialState = {
     placing: false,
     placeError: null,
     lastPlacedOrderId: null,
+    lastPlacedPayment: null, // { status, error } of the checkout payment
+
+    // "Pay now" on an existing order.
+    paying: false,
+    payment: null, // { orderId, status: 'succeeded' | 'canceled' | 'failed', error }
 
     // Order open in the tracking screen.
     detail: null, // { order, items, delivery, driverLocation }
@@ -31,13 +36,34 @@ const orderReducer = (state = initialState, action) => {
             return { ...state, placing: true, placeError: null };
 
         case TYPES.PLACE_ORDER_SUCCESS:
-            return { ...state, placing: false, lastPlacedOrderId: action.data };
+            return {
+                ...state,
+                placing: false,
+                lastPlacedOrderId: action.data,
+                lastPlacedPayment: action.payment ?? null,
+            };
 
         case TYPES.PLACE_ORDER_FAIL:
             return { ...state, placing: false, placeError: action.error };
 
         case TYPES.CLEAR_PLACED_ORDER:
-            return { ...state, lastPlacedOrderId: null, placeError: null };
+            return { ...state, lastPlacedOrderId: null, lastPlacedPayment: null, placeError: null };
+
+        case TYPES.PAY_ORDER_START:
+            return { ...state, paying: true, payment: null };
+
+        case TYPES.PAY_ORDER_SUCCESS:
+            return { ...state, paying: false, payment: { ...action.data, error: null } };
+
+        case TYPES.PAY_ORDER_FAIL:
+            return {
+                ...state,
+                paying: false,
+                payment: { orderId: action.data, status: 'failed', error: action.error },
+            };
+
+        case TYPES.CLEAR_PAYMENT_STATUS:
+            return { ...state, payment: null };
 
         case TYPES.CLEAR_PLACE_ERROR:
             return { ...state, placeError: null };
