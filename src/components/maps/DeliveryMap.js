@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
@@ -10,6 +10,25 @@ import { hasCoords } from '../../utils/deliveryStatus';
 
 const EDGE = { top: 60, right: 50, bottom: 60, left: 50 };
 const TORONTO = { latitude: 43.6532, longitude: -79.3832 };
+
+/**
+ * Custom-view marker. Google Maps on iOS snapshots the child view; with
+ * tracksViewChanges={false} from the start the snapshot can be taken before
+ * the view is laid out, leaving an invisible pin. Track briefly, then stop
+ * (keeps scrolling smooth).
+ */
+const ViewMarker = ({ children, ...props }) => {
+    const [tracking, setTracking] = useState(true);
+    useEffect(() => {
+        const t = setTimeout(() => setTracking(false), 800);
+        return () => clearTimeout(t);
+    }, []);
+    return (
+        <Marker tracksViewChanges={tracking} {...props}>
+            <View collapsable={false}>{children}</View>
+        </Marker>
+    );
+};
 
 /**
  * Map for one delivery, shared by the driver app and customer tracking:
@@ -57,27 +76,27 @@ const DeliveryMap = ({ driver, pickup, dropoff, polyline, showsUserLocation = fa
             {route.length > 1 && <Polyline coordinates={route} strokeColor={Colors.ink} strokeWidth={4} />}
 
             {hasCoords(pickup) && (
-                <Marker coordinate={pickup} title="Pickup" tracksViewChanges={false}>
+                <ViewMarker coordinate={pickup} title="Pickup">
                     <View style={[styles.pin, styles.pickupPin]}>
                         <BoxIcon size={16} color={Colors.ink} />
                     </View>
-                </Marker>
+                </ViewMarker>
             )}
 
             {hasCoords(dropoff) && (
-                <Marker coordinate={dropoff} title="Drop-off" tracksViewChanges={false}>
+                <ViewMarker coordinate={dropoff} title="Drop-off">
                     <View style={[styles.pin, styles.dropoffPin]}>
                         <PinIcon size={16} color={Colors.white} />
                     </View>
-                </Marker>
+                </ViewMarker>
             )}
 
             {hasCoords(driver) && (
-                <Marker coordinate={driver} title="Driver" anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+                <ViewMarker coordinate={driver} title="Driver" anchor={{ x: 0.5, y: 0.5 }}>
                     <View style={[styles.pin, styles.driverPin]}>
                         <TruckIcon size={18} color={Colors.white} />
                     </View>
-                </Marker>
+                </ViewMarker>
             )}
         </MapView>
     );

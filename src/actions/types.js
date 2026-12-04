@@ -43,6 +43,7 @@ export const DECREMENT_CART_ITEM = 'DECREMENT_CART_ITEM';
 export const REMOVE_FROM_CART = 'REMOVE_FROM_CART';
 export const CLEAR_CART = 'CLEAR_CART';
 export const SET_DELIVERY_ADDRESS = 'SET_DELIVERY_ADDRESS';
+export const SET_DELIVERY_LOCATION = 'SET_DELIVERY_LOCATION';
 // Idempotency key for the checkout in progress (one order per key).
 export const SET_CHECKOUT_REQUEST_ID = 'SET_CHECKOUT_REQUEST_ID';
 
@@ -94,3 +95,8 @@ export const SET_DRIVER_SETTING = 'SET_DRIVER_SETTING';
 
 // Customer tracking: route + ETA for the open order.
 export const ORDER_ROUTE_SUCCESS = 'ORDER_ROUTE_SUCCESS';
+
+// Customer location (asked at signup / login, used for the delivery pin).
+export const CAPTURE_CUSTOMER_LOCATION = 'CAPTURE_CUSTOMER_LOCATION';
+export const CUSTOMER_LOCATION_STATUS = 'CUSTOMER_LOCATION_STATUS';
+export const CUSTOMER_LOCATION_SAVED = 'CUSTOMER_LOCATION_SAVED';

@@ -94,3 +94,25 @@ export const getCurrentDelivery = (driverState) => {
     const active = sortActive(driverState?.deliveries ?? []);
     return active.find(d => d.id === driverState?.selectedDeliveryId) ?? active[0] ?? null;
 };
+
+// Customer tracking: how close the driver is to the drop-off pin.
+export const ARRIVED_METERS = 100;
+export const APPROACHING_METERS = 1000;
+export const APPROACHING_SECONDS = 3 * 60;
+
+/**
+ * Where the driver is on the drop-off leg (after pickup):
+ *   { state: 'arrived' | 'approaching' | 'on_the_way', meters }
+ * or null when it can't be told (not picked up yet, no position / pin).
+ * routeSeconds (optional): driving time from the Routes API.
+ */
+export const getArrivalState = ({ status, driver, dropoff, routeSeconds }) => {
+    if (status !== 'picked_up' && status !== 'in_transit') return null;
+    const meters = distanceMeters(driver, dropoff);
+    if (!Number.isFinite(meters)) return null;
+    if (meters <= ARRIVED_METERS) return { state: 'arrived', meters };
+    if (meters <= APPROACHING_METERS || (routeSeconds > 0 && routeSeconds <= APPROACHING_SECONDS)) {
+        return { state: 'approaching', meters };
+    }
+    return { state: 'on_the_way', meters };
+};

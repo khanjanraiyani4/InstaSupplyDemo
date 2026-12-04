@@ -40,7 +40,12 @@ const findWorker = (type) => {
 };
 
 const state = {
-    cart: { items: [{ productId: 'p1', quantity: 2 }], deliveryAddress: '12 King St W', checkoutRequestId: null },
+    cart: {
+        items: [{ productId: 'p1', quantity: 2 }],
+        deliveryAddress: '12 King St W',
+        deliveryLocation: { latitude: 43.6475, longitude: -79.3806, source: 'pin' },
+        checkoutRequestId: null,
+    },
     auth: { user: { email: 'jane@example.com' } },
 };
 
@@ -76,6 +81,12 @@ describe('checkout (placeOrder saga)', () => {
 
     it('places the order only after the server confirms the payment', async () => {
         const actions = await run(placeOrder);
+        expect(orderApi.placeOrderApi).toHaveBeenCalledWith(
+            expect.objectContaining({
+                deliveryAddress: '12 King St W',
+                deliveryLocation: expect.objectContaining({ latitude: 43.6475, longitude: -79.3806 }),
+            }),
+        );
         expect(paymentApi.createPaymentIntentApi).toHaveBeenCalledWith('order-1');
         expect(initPaymentSheet).toHaveBeenCalledWith(
             expect.objectContaining({ paymentIntentClientSecret: 'pi_secret_1', merchantDisplayName: 'InstaSupply' }),

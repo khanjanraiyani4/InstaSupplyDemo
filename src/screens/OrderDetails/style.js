@@ -281,4 +281,44 @@ export default StyleSheet.create({
         letterSpacing: -0.4,
         color: Colors.ink,
     },
+    arrival: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginBottom: 14,
+        padding: 16,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: Colors.line,
+        backgroundColor: Colors.white,
+    },
+    arrivalApproaching: {
+        borderColor: '#F2D48A',
+        backgroundColor: '#FCF4DE',
+    },
+    arrivalArrived: {
+        borderColor: Colors.green,
+        backgroundColor: Colors.greenSoft,
+    },
+    arrivalDot: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: Colors.ink3,
+    },
+    arrivalDotOn: {
+        backgroundColor: Colors.green,
+    },
+    arrivalTitle: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 16,
+        letterSpacing: -0.3,
+        color: Colors.ink,
+    },
+    arrivalText: {
+        marginTop: 2,
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.ink2,
+    },
 });

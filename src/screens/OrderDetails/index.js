@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -16,7 +16,7 @@ import {
 import NavigationService from '../../navigations/navigationService';
 import { Colors } from '../../utils/colors';
 import { formatPrice } from '../../utils/money';
-import { formatDistance, formatDuration, formatEta } from '../../utils/deliveryStatus';
+import { formatDistance, formatDuration, formatEta, getArrivalState } from '../../utils/deliveryStatus';
 import {
     LIVE_DELIVERY_STATUSES,
     TRACKING_STEPS,
@@ -35,9 +35,70 @@ const describeAge = (seconds) => {
     return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`;
 };
 
+// Exact drop-off: the delivery's pin, else the one saved on the order.
+const dropoffOf = (delivery, order) => ({
+    latitude: delivery?.dropoff_latitude ?? order?.delivery_latitude,
+    longitude: delivery?.dropoff_longitude ?? order?.delivery_longitude,
+});
+
+const ARRIVAL_COPY = {
+    arrived: {
+        title: 'Your driver has arrived',
+        text: () => "They're at your delivery pin now. Please meet them at the jobsite.",
+    },
+    approaching: {
+        title: 'Your driver is approaching',
+        text: (meters, seconds) =>
+            [seconds ? `About ${formatDuration(seconds)} away` : null, `${formatDistance(meters)} from your pin`]
+                .filter(Boolean)
+                .join(' · '),
+    },
+    on_the_way: {
+        title: 'Your order is on the way',
+        text: (meters, seconds) =>
+            [seconds ? `About ${formatDuration(seconds)}` : null, `${formatDistance(meters)} away`]
+                .filter(Boolean)
+                .join(' · '),
+    },
+};
+
+// "Approaching" / "Arrived" banner; vibrates when the driver gets close.
+const ArrivalBanner = ({ arrival, routeSeconds }) => {
+    const previous = useRef(undefined);
+    const state = arrival?.state ?? null;
+
+    useEffect(() => {
+        const before = previous.current;
+        previous.current = state;
+        // Not on first render (opening the screen shouldn't buzz).
+        if (before !== undefined && state !== before && (state === 'approaching' || state === 'arrived')) {
+            Vibration.vibrate(state === 'arrived' ? [0, 300, 150, 300] : 400);
+        }
+    }, [state]);
+
+    if (!arrival) return null;
+    const copy = ARRIVAL_COPY[arrival.state];
+    return (
+        <View
+            style={[
+                styles.arrival,
+                arrival.state === 'arrived' && styles.arrivalArrived,
+                arrival.state === 'approaching' && styles.arrivalApproaching,
+            ]}
+            accessibilityLiveRegion="polite"
+        >
+            <View style={[styles.arrivalDot, arrival.state !== 'on_the_way' && styles.arrivalDotOn]} />
+            <View style={styles.flex}>
+                <Text style={styles.arrivalTitle}>{copy.title}</Text>
+                <Text style={styles.arrivalText}>{copy.text(arrival.meters, routeSeconds)}</Text>
+            </View>
+        </View>
+    );
+};
+
 // Live map: driver (Supabase Realtime), pickup, drop-off and — when the
 // Routes API is configured — the driving route with an ETA.
-const DriverMap = ({ location, delivery, route }) => {
+const DriverMap = ({ location, delivery, order, route }) => {
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -48,7 +109,7 @@ const DriverMap = ({ location, delivery, route }) => {
     const age = location ? secondsAgo(location.updated_at, now) : null;
     const leg = route?.deliveryId === delivery?.id ? route?.route : null;
     const pickup = { latitude: delivery?.pickup_latitude, longitude: delivery?.pickup_longitude };
-    const dropoff = { latitude: delivery?.dropoff_latitude, longitude: delivery?.dropoff_longitude };
+    const dropoff = dropoffOf(delivery, order);
     const headingTo = delivery?.status === 'assigned' ? 'pickup' : 'your jobsite';
 
     return (
@@ -162,6 +223,16 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
 
     const { order, items, delivery, driverLocation } = loaded;
     const isLive = LIVE_DELIVERY_STATUSES.includes(delivery?.status);
+    const routeLeg =
+        loaded.route?.deliveryId === delivery?.id && loaded.route?.target === 'dropoff' ? loaded.route.route : null;
+    const arrival = isLive
+        ? getArrivalState({
+              status: delivery?.status,
+              driver: driverLocation,
+              dropoff: dropoffOf(delivery, order),
+              routeSeconds: routeLeg?.durationSeconds,
+          })
+        : null;
 
     return (
         <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -176,6 +247,10 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                     <Text style={styles.title}>
                         {order.status === 'delivered'
                             ? 'Delivered.'
+                            : arrival?.state === 'arrived'
+                            ? 'Driver has arrived.'
+                            : arrival?.state === 'approaching'
+                            ? 'Almost there.'
                             : isLive
                             ? 'On its way.'
                             : order.status === 'cancelled'
@@ -185,7 +260,9 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                     <Text style={styles.subtitle}>Placed {formatOrderDate(order.created_at)}</Text>
                 </View>
 
-                {isLive && <DriverMap location={driverLocation} delivery={delivery} route={loaded.route} />}
+                {isLive && <ArrivalBanner arrival={arrival} routeSeconds={routeLeg?.durationSeconds} />}
+
+                {isLive && <DriverMap location={driverLocation} delivery={delivery} order={order} route={loaded.route} />}
 
                 <View style={styles.card}>
                     <Text style={styles.cardTitle}>Delivery status</Text>

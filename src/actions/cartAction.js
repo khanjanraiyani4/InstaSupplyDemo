@@ -25,6 +25,11 @@ export const setDeliveryAddress = (address) => {
     return { type: TYPES.SET_DELIVERY_ADDRESS, data: address };
 };
 
+// location: { latitude, longitude, source: 'gps' | 'pin' | 'saved' }
+export const setDeliveryLocation = (location) => {
+    return { type: TYPES.SET_DELIVERY_LOCATION, data: location };
+};
+
 export const setCheckoutRequestId = (requestId) => {
     return { type: TYPES.SET_CHECKOUT_REQUEST_ID, data: requestId };
 };

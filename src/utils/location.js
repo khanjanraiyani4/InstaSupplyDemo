@@ -7,12 +7,24 @@ Geolocation.setRNConfiguration({
     locationProvider: 'auto',
 });
 
-/** Asks for foreground location access. Resolves to true when granted. */
-export const requestLocationPermission = async () => {
+const DRIVER_RATIONALE = {
+    title: 'Share your location',
+    message: 'InstaSupply shares your location with customers while you are online or delivering.',
+};
+
+export const CUSTOMER_RATIONALE = {
+    title: 'Use your location',
+    message: 'InstaSupply uses your location to pin the exact delivery spot for your driver.',
+};
+
+/**
+ * Asks for foreground location access. Resolves to true when granted.
+ * rationale: Android dialog text (iOS uses NSLocationWhenInUseUsageDescription).
+ */
+export const requestLocationPermission = async (rationale = DRIVER_RATIONALE) => {
     if (Platform.OS === 'android') {
         const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
-            title: 'Share your location',
-            message: 'InstaSupply shares your location with customers while you are online or delivering.',
+            ...rationale,
             buttonPositive: 'Allow',
             buttonNegative: 'Not now',
         });
@@ -50,3 +62,14 @@ export const watchPosition = (onPosition, onError) => {
     );
     return () => Geolocation.clearWatch(id);
 };
+
+/** One position fix. Resolves to { latitude, longitude, accuracy }. */
+export const getCurrentPosition = () =>
+    new Promise((resolve, reject) => {
+        Geolocation.getCurrentPosition(
+            ({ coords }) =>
+                resolve({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+            reject,
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+        );
+    });

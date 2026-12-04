@@ -4,13 +4,15 @@ import { supabase } from './supabase';
 const firstOf = (value) => (Array.isArray(value) ? value[0] ?? null : value ?? null);
 
 /**
- * Creates the order on the server via `place_order()`. The server re-reads
+ * Creates the order on the server via `place_order()`, with the delivery pin. The server re-reads
  * prices from `products`; only product ids and quantities are sent.
  */
-const placeOrderApi = async ({ items, deliveryAddress, requestId }) => {
+const placeOrderApi = async ({ items, deliveryAddress, deliveryLocation, requestId }) => {
     const { data, error } = await supabase.rpc('place_order', {
         p_items: items.map(i => ({ product_id: i.productId, quantity: i.quantity })),
         p_delivery_address: deliveryAddress,
+        p_delivery_latitude: deliveryLocation?.latitude ?? null,
+        p_delivery_longitude: deliveryLocation?.longitude ?? null,
         p_client_request_id: requestId,
     });
     if (error) throw error;
@@ -47,7 +49,7 @@ const getOrderDetailApi = async (orderId) => {
     const { data, error } = await supabase
         .from('orders')
         .select(
-            'id, status, total_amount, delivery_address, created_at, updated_at, ' +
+            'id, status, total_amount, delivery_address, delivery_latitude, delivery_longitude, created_at, updated_at, ' +
                 'order_items(id, product_name, quantity, unit_price, subtotal), ' +
                 'deliveries(id, order_id, driver_id, status, assigned_at, picked_up_at, delivered_at, ' +
                 'pickup_name, pickup_address, pickup_latitude, pickup_longitude, ' +

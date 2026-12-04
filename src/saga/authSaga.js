@@ -5,11 +5,17 @@ import { supabase } from '../api/supabase';
 import { authApi, PROFILE_NOT_FOUND } from '../api/authApi';
 import { driverApi } from '../api/driverApi';
 import * as authAction from '../actions/authAction';
+import { captureCustomerLocation } from '../actions/customerAction';
 import * as TYPES from '../actions/types';
 import { getAuthErrorMessage } from '../utils/authErrors';
 import NavigationService from '../navigations/navigationService';
 
 const toAuthUser = (user) => ({ id: user.id, email: user.email ?? null });
+
+/** Customers are asked for location access once signed in (delivery pin). */
+function* afterSignIn(profile) {
+    if (profile?.role === 'customer') yield put(captureCustomerLocation());
+}
 
 /** Loads the profile; a signed-in user without one is signed out. */
 function* loadProfileOrSignOut(user) {
@@ -54,6 +60,7 @@ function* restoreSession() {
     }
     yield put(authAction.restoreSessionSuccess({ user: toAuthUser(session.user), profile }));
     yield call(NavigationService.startMainFlow, profile?.role);
+    yield call(afterSignIn, profile);
 }
 
 // ── Login ────────────────────────────────────────────────────────────────────
@@ -64,6 +71,7 @@ function* login(action) {
 
         yield put(authAction.getLoginSuccess({ user: toAuthUser(user), profile }));
         yield call(NavigationService.startMainFlow, profile?.role);
+        yield call(afterSignIn, profile);
     } catch (error) {
         yield put(authAction.getLoginFailure(getAuthErrorMessage(error)));
     }
@@ -87,6 +95,7 @@ function* signup(action) {
         const profile = yield call(loadProfileOrSignOut, user);
         yield put(authAction.getSignupSuccess({ user: toAuthUser(user), profile }));
         yield call(NavigationService.startMainFlow, profile?.role);
+        yield call(afterSignIn, profile);
     } catch (error) {
         yield put(authAction.getSignupFailure(getAuthErrorMessage(error)));
     }

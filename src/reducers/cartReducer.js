@@ -8,6 +8,8 @@ const MAX_QTY = 999; // same limit as place_order()
 const initialState = {
     items: [], // [{ productId, name, price, unit, category, quantity }]
     deliveryAddress: '',
+    // Exact drop-off pin: { latitude, longitude, source: 'gps' | 'pin' | 'saved' }
+    deliveryLocation: null,
     checkoutRequestId: null,
 };
 
@@ -67,12 +69,19 @@ const cartReducer = (state = initialState, action) => {
         case TYPES.SET_DELIVERY_ADDRESS:
             return { ...state, deliveryAddress: action.data, checkoutRequestId: null };
 
+        case TYPES.SET_DELIVERY_LOCATION:
+            return { ...state, deliveryLocation: action.data, checkoutRequestId: null };
+
         case TYPES.SET_CHECKOUT_REQUEST_ID:
             return { ...state, checkoutRequestId: action.data };
 
         case TYPES.CLEAR_CART:
-            // Keep the address for the next order.
-            return { ...initialState, deliveryAddress: state.deliveryAddress };
+            // Keep the address and pin for the next order.
+            return {
+                ...initialState,
+                deliveryAddress: state.deliveryAddress,
+                deliveryLocation: state.deliveryLocation,
+            };
 
         default:
             return state;

@@ -34,7 +34,7 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>InstaSupply shares your location with the customer while you are online or delivering, so they can track their order.</string>
+	<string>InstaSupply uses your location to pin the exact delivery spot for your order and, for drivers, to share live location with the customer while delivering.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>

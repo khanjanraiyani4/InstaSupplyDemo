@@ -8,6 +8,7 @@ import { tintFor } from '../../components/home/ProductCard';
 import EmptyState from '../../components/shared/EmptyState';
 import PrimaryButton from '../../components/shared/PrimaryButton';
 import QuantityStepper from '../../components/shared/QuantityStepper';
+import LocationPicker from '../../components/maps/LocationPicker';
 import TabHeader from '../../components/shared/TabHeader';
 import { CartIcon, PinIcon, TrashIcon } from '../../components/shared/Icons';
 import {
@@ -15,7 +16,9 @@ import {
     incrementCartItem,
     removeFromCart,
     setDeliveryAddress,
+    setDeliveryLocation,
 } from '../../actions/cartAction';
+import { captureCustomerLocation } from '../../actions/customerAction';
 import { clearPlaceError, placeOrderStart } from '../../actions/orderAction';
 import { Colors } from '../../utils/colors';
 import { formatPrice } from '../../utils/money';
@@ -24,9 +27,19 @@ import styles from './style';
 
 const Cart = ({ onNavigateTab }) => {
     const dispatch = useDispatch();
-    const { items, deliveryAddress } = useSelector(state => state.cart);
+    const { items, deliveryAddress, deliveryLocation } = useSelector(state => state.cart);
     const { placing, placeError } = useSelector(state => state.order);
+    const locationStatus = useSelector(state => state.customerLocation.status);
     const [addressError, setAddressError] = useState(null);
+    const [pinError, setPinError] = useState(null);
+
+    // No pin yet (e.g. location was skipped at login): try once more here.
+    useEffect(() => {
+        if (items.length && !deliveryLocation && locationStatus === 'idle') {
+            dispatch(captureCustomerLocation());
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const count = useMemo(() => items.reduce((n, i) => n + i.quantity, 0), [items]);
     const subtotal = useMemo(() => items.reduce((s, i) => s + i.price * i.quantity, 0), [items]);
@@ -36,11 +49,11 @@ const Cart = ({ onNavigateTab }) => {
     useEffect(() => () => dispatch(clearPlaceError()), [dispatch]);
 
     const onPlaceOrder = () => {
-        if (!deliveryAddress.trim()) {
-            setAddressError('Enter the jobsite address for delivery.');
-            return;
-        }
-        setAddressError(null);
+        const missingAddress = !deliveryAddress.trim();
+        const missingPin = !deliveryLocation;
+        setAddressError(missingAddress ? 'Enter the jobsite address for delivery.' : null);
+        setPinError(missingPin ? 'Drop a pin on the map so the driver finds the exact spot.' : null);
+        if (missingAddress || missingPin) return;
         dispatch(placeOrderStart());
     };
 
@@ -128,6 +141,20 @@ const Cart = ({ onNavigateTab }) => {
                         textContentType="fullStreetAddress"
                         maxLength={500}
                         editable={!placing}
+                    />
+                    <LocationPicker
+                        location={deliveryLocation}
+                        status={locationStatus}
+                        error={pinError}
+                        disabled={placing}
+                        onChange={location => {
+                            setPinError(null);
+                            dispatch(setDeliveryLocation(location));
+                        }}
+                        onUseCurrent={() => {
+                            setPinError(null);
+                            dispatch(captureCustomerLocation({ force: true }));
+                        }}
                     />
                 </View>
 

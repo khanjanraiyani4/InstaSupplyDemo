@@ -17,6 +17,8 @@ import {
     formatDistance,
     formatDuration,
     formatEta,
+    ARRIVED_METERS,
+    distanceMeters,
     getCurrentDelivery,
     hasCoords,
     sortActive,
@@ -86,6 +88,10 @@ const DriverActive = ({ onNavigateTab }) => {
     }
 
     const pickedUp = delivery.status !== 'assigned';
+    // Straight-line distance to where the driver is heading (the customer's pin
+    // after pickup); used when no route is available.
+    const targetLabel = pickedUp ? 'drop-off' : 'pickup';
+    const toTarget = distanceMeters(position, pickedUp ? delivery.dropoff : delivery.pickup);
     const updating = updatingDeliveryId === delivery.id;
     const routeForThis = route?.deliveryId === delivery.id ? route : null;
     const leg = routeForThis?.route;
@@ -155,6 +161,10 @@ const DriverActive = ({ onNavigateTab }) => {
                                     ? 'Location access is off — customers cannot track you.'
                                     : !position
                                     ? 'Finding your location…'
+                                    : toTarget <= ARRIVED_METERS
+                                    ? `You're at the ${targetLabel}`
+                                    : Number.isFinite(toTarget)
+                                    ? `${formatDistance(toTarget)} to ${targetLabel} (straight line) · live location shared`
                                     : routeForThis?.configured === false
                                     ? 'Live location shared · route and ETA are not set up'
                                     : 'Live location shared with the customer'}

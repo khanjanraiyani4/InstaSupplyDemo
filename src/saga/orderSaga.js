@@ -85,7 +85,7 @@ function* placeOrder() {
             return;
         }
 
-        const { items, deliveryAddress, checkoutRequestId } = yield select(state => state.cart);
+        const { items, deliveryAddress, deliveryLocation, checkoutRequestId } = yield select(state => state.cart);
 
         // One idempotency key per checkout attempt of this exact cart: a retry
         // returns the same draft order instead of creating a new one.
@@ -96,7 +96,7 @@ function* placeOrder() {
         }
 
         // Draft order (status: pending) with server-side prices and total.
-        const orderId = yield call(orderApi.placeOrderApi, { items, deliveryAddress, requestId });
+        const orderId = yield call(orderApi.placeOrderApi, { items, deliveryAddress, deliveryLocation, requestId });
 
         const payment = yield call(payWithStripe, orderId);
         if (payment.status === 'canceled') {

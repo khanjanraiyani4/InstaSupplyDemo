@@ -6,6 +6,7 @@ import cartReducer from './cartReducer';
 import orderReducer from './orderReducer';
 import driverReducer from './driverReducer';
 import driverSettingsReducer from './driverSettingsReducer';
+import customerLocationReducer from './customerLocationReducer';
 
 const rootReducer = combineReducers({
     home: homeReducer,
@@ -14,6 +15,7 @@ const rootReducer = combineReducers({
     order: orderReducer,
     driver: driverReducer,
     driverSettings: driverSettingsReducer,
+    customerLocation: customerLocationReducer,
 });
 
 export default (state, action) => {
