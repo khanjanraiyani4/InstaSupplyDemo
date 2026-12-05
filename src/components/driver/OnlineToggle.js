@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, StyleSheet, Switch, Text, TouchableOpacity,
 import { useDispatch, useSelector } from 'react-redux';
 
 import { setDriverOnlineStart } from '../../actions/driverAction';
+import { confirmBatteryBeforeDelivery } from '../../utils/battery';
 import { Colors } from '../../utils/colors';
 import { Fonts } from '../../utils/typography';
 
@@ -10,6 +11,12 @@ import { Fonts } from '../../utils/typography';
 const OnlineToggle = ({ style }) => {
     const dispatch = useDispatch();
     const { isOnline, togglingOnline, locationStatus } = useSelector(state => state.driver);
+
+    // Going online means taking deliveries: warn first if the battery is under 20 %.
+    const onToggle = async (value) => {
+        if (value && !(await confirmBatteryBeforeDelivery('Go online anyway'))) return;
+        dispatch(setDriverOnlineStart(value));
+    };
 
     return (
         <View style={[styles.card, isOnline ? styles.cardOnline : styles.cardOffline, style]}>
@@ -30,7 +37,7 @@ const OnlineToggle = ({ style }) => {
                 ) : (
                     <Switch
                         value={isOnline}
-                        onValueChange={value => dispatch(setDriverOnlineStart(value))}
+                        onValueChange={onToggle}
                         trackColor={{ false: Colors.line, true: Colors.green }}
                         thumbColor={Colors.white}
                         ios_backgroundColor={Colors.line}

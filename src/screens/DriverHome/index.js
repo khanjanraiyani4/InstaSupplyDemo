@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import FormBanner from '../../components/auth/FormBanner';
+import BatteryWarning from '../../components/driver/BatteryWarning';
 import DeliveryCard from '../../components/driver/DeliveryCard';
 import OnlineToggle from '../../components/driver/OnlineToggle';
 import EmptyState from '../../components/shared/EmptyState';
@@ -52,6 +53,8 @@ const DriverHome = ({ onOpenDelivery }) => {
                     <FormBanner error={error} />
                 </View>
             )}
+
+            <BatteryWarning style={styles.banner} />
 
             <OnlineToggle />
 

@@ -10,6 +10,8 @@ import PrimaryButton from '../../components/shared/PrimaryButton';
 import TabHeader from '../../components/shared/TabHeader';
 import { BoxIcon, NavigateIcon, PhoneIcon, PinIcon, RouteIcon } from '../../components/shared/Icons';
 import { selectDelivery, updateDeliveryStatusStart } from '../../actions/driverAction';
+import BatteryWarning from '../../components/driver/BatteryWarning';
+import { confirmBatteryBeforeDelivery } from '../../utils/battery';
 import { Colors } from '../../utils/colors';
 import { formatPrice } from '../../utils/money';
 import { shortOrderId } from '../../utils/orderStatus';
@@ -97,7 +99,13 @@ const DriverActive = ({ onNavigateTab }) => {
     const leg = routeForThis?.route;
     const itemCount = (delivery.items ?? []).reduce((n, i) => n + (i.quantity || 0), 0);
 
-    const confirmPickedUp = () =>
+    // Picking up starts the delivery run: battery check first (under 20 %).
+    const confirmPickedUp = async () => {
+        if (!(await confirmBatteryBeforeDelivery('Start anyway'))) return;
+        askPickedUp();
+    };
+
+    const askPickedUp = () =>
         Alert.alert('Picked up?', 'Confirm you have collected every item for this order.', [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Picked up', onPress: () => dispatch(updateDeliveryStatusStart(delivery.id, 'picked_up')) },
@@ -115,6 +123,8 @@ const DriverActive = ({ onNavigateTab }) => {
                 eyebrow={`Active delivery · ${shortOrderId(delivery.order_id)}`}
                 title={pickedUp ? 'Head to drop-off' : 'Head to pickup'}
             />
+
+            <BatteryWarning style={styles.batteryBanner} />
 
             {active.length > 1 && (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

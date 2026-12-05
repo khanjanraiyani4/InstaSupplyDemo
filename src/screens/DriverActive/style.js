@@ -13,6 +13,9 @@ export default StyleSheet.create({
     body: {
         paddingHorizontal: 16,
     },
+    batteryBanner: {
+        marginHorizontal: 16,
+    },
     chips: {
         gap: 8,
         paddingHorizontal: 16,
