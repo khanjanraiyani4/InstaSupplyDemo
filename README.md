@@ -1,97 +1,241 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# InstaSupply
 
-# Getting Started
+A small order-and-delivery app. A **customer** orders building supplies and pays with Stripe (test mode), a **driver** delivers them, and the customer watches the driver move on a live map. One React Native app with two roles, backed by Supabase.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+- **Plan (Step 1):** [`BUILD_PLAN.md`](BUILD_PLAN.md): tables and who can read or write them, how the money moves, assumptions
+- **Push notifications:** [`docs/push-notifications.md`](docs/push-notifications.md)
 
-## Step 1: Start Metro
+| | |
+|---|---|
+| App | React Native 0.84 (new architecture), Redux + redux-saga, React Native Navigation |
+| Backend | Supabase: Auth, Postgres + RLS, Realtime, Edge Functions (Deno) |
+| Payments | Stripe PaymentIntents + Payment Sheet, **test mode only** (live keys are refused) |
+| Push | Firebase Cloud Messaging + Notifee (Android) |
+| Maps | Google Maps SDK; Routes / Geocoding via an Edge Function |
+| Native code | Swift + Kotlin: background location sharing, battery / low-power module |
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+---
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Test logins
+
+> **TODO before submitting:** create these accounts and add the phone numbers as test numbers in Supabase (see [Phone codes](#4-phone-codes-otp)).
+
+| Role | Email | Password | Phone | OTP |
+|---|---|---|---|---|
+| Customer 1 | | | | |
+| Customer 2 | | | | |
+| Driver 1 | | | | |
+| Driver 2 | | | | |
+
+Test card: `4242 4242 4242 4242`, any future expiry, any CVC, any postcode.
+Declined card: `4000 0000 0000 0002`.
+
+---
+
+## What's in the app
+
+**Sign in**
+- Email + password, **then** a phone code (OTP) through Supabase Auth. Until the phone step is done, the session's token has the `anon` role and can't read or change anything. This is enforced on the server by an access-token hook, not just in the app (`supabase/migrations/20261205200000_phone_otp_login.sql`).
+- The role (Customer or Driver) is chosen at sign-up. Each role only sees its own screens, and RLS limits every row to the user it belongs to.
+
+**Order and pay (customer)**
+- Product list, cart, delivery pin on a map, checkout with the Stripe Payment Sheet.
+- Prices and totals are computed on the server (`place_order()`); the app only sends product ids and quantities.
+- The order counts as placed **only after the server confirms the payment with Stripe**, either from the `stripe-webhook` or from `confirm-payment` (whichever runs first). Before that it's a hidden unpaid draft.
+- **Cancel:** allowed until the driver picks the order up, with a full Stripe refund. See [Cancel and refund](#cancel-and-refund).
+
+**Deliver (driver)**
+- A paid order becomes a delivery and is **assigned automatically** to an online driver: fewest active deliveries first, at most 3 each. Pending deliveries are assigned when a driver comes online or finishes one.
+- The driver's list updates in real time. They mark each delivery **Picked up** and then **Delivered**.
+- Push notification for every new delivery, whether the app is open, in the background or closed (Android). Tapping it opens that delivery.
+
+**Track (customer)**
+- Live map of the driver's vehicle with route and ETA while the delivery is on its way.
+- The driver's position keeps uploading while their app is **in the background or closed**: a foreground service on Android and background location on iOS (Kotlin / Swift, uploading straight to Supabase with a short-lived tracking token).
+
+**Native module: battery**
+- Our own module, with no library: `ios/InstaSupplyDemo/BatteryStatus.swift` and `android/.../battery/BatteryStatusModule.kt`. It reads battery level, charging state and low-power mode (Battery Saver on Android), and sends live change events.
+- Under **20%** the driver is warned before going online and before **Picked up**, and a banner shows on the driver's Home and Active Delivery screens.
+
+---
+
+## Setup
+
+### Requirements
+
+- macOS with Xcode (iOS) and Android Studio (Android SDK, JDK 17)
+- Node 22.11 or newer, CocoaPods (`bundle install` installs the pinned version)
+- [Supabase CLI](https://supabase.com/docs/guides/cli), a Supabase project, a Stripe account (test mode)
+- Optional: Firebase project (push), Google Cloud project (maps)
+
+### 1. Install
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
+git clone <this repo> && cd InstaSupplyDemo
+npm install
 bundle install
+cd ios && bundle exec pod install && cd ..
 ```
 
-Then, and every time you update your native dependencies, run:
+### 2. App environment
 
 ```sh
-bundle exec pod install
+cp .env.example .env
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+| Variable | Where to find it |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Supabase → Project Settings → API. Use the **anon / publishable** key only, never the service-role key |
+| `STRIPE_PUBLISHABLE_KEY` | Stripe → Developers → API keys (`pk_test_…`) |
+| `GOOGLE_MAPS_API_KEY` | Google Cloud, with Maps SDK for Android / iOS enabled. Optional: `GOOGLE_MAPS_ANDROID_API_KEY` for a separate Android key |
+
+No secret keys go in `.env` or in the app. Rebuild the native app after changing the Maps key.
+
+### 3. Backend (Supabase)
 
 ```sh
-# Using npm
-npm run ios
+supabase login
+supabase link --project-ref <your-project-ref>
 
-# OR using Yarn
-yarn ios
+# Tables, RLS policies, functions, triggers
+supabase db push --remote
+
+# Sample product catalogue (safe to run more than once):
+# paste supabase/seed.sql into Dashboard → SQL Editor and run it
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Function secrets (server-side only):
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```sh
+supabase secrets set STRIPE_SECRET_KEY=sk_test_...        # must be a TEST key
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...      # from the webhook below
+supabase secrets set GOOGLE_MAPS_SERVER_KEY=...           # optional: route + ETA (Routes, Geocoding APIs)
+supabase secrets set FCM_SERVICE_ACCOUNT="$(cat key.json)" # optional: push, see docs/push-notifications.md
+supabase secrets set PUSH_WEBHOOK_SECRET=<random string>  # optional: push
+```
 
-## Step 3: Modify your app
+Deploy the Edge Functions:
 
-Now that you have successfully run the app, let's make changes!
+```sh
+supabase functions deploy products create-payment-intent confirm-payment cancel-order \
+  stripe-webhook delivery-route send-push
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+| Function | What it does | Auth |
+|---|---|---|
+| `products` | Product list with filters and paging | User JWT |
+| `create-payment-intent` | Creates or reuses the PaymentIntent for an order; the amount comes from the database | User JWT |
+| `confirm-payment` | Checks the payment with Stripe and marks the order paid | User JWT |
+| `cancel-order` | Cancels before pickup and refunds the payment | User JWT |
+| `stripe-webhook` | Stripe events: payments and refunds | Stripe signature (`verify_jwt` off) |
+| `delivery-route` | Route + ETA for a delivery (Google Routes) | User JWT |
+| `send-push` | Sends queued notifications via FCM | Webhook secret (`verify_jwt` off) |
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+**Stripe webhook:** Stripe → Developers → Webhooks → add endpoint
+`https://<project-ref>.supabase.co/functions/v1/stripe-webhook` with these events:
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+```
+payment_intent.succeeded   payment_intent.payment_failed
+payment_intent.processing  payment_intent.canceled
+refund.created             refund.updated              refund.failed
+```
 
-## Congratulations! :tada:
+Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 
-You've successfully run and modified your React Native App. :partying_face:
+### 4. Phone codes (OTP)
 
-### Now what?
+In Supabase Dashboard → **Authentication**:
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+1. **Sign In / Providers → Phone:** enable it and add **test phone numbers** with fixed codes (for example `15555550101` → `123456`). No SMS provider is needed for test numbers.
+2. **Hooks → Customize Access Token:** select `public.custom_access_token_hook`.
+   Until this hook is on, email + password alone signs in; once it's on, the phone code is required.
 
-# Troubleshooting
+Use the same phone number when signing up as the one listed as a test number.
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+### 5. Push notifications (Android, optional)
 
-# Learn More
+Put `google-services.json` in `android/app/` (it's gitignored), then follow [`docs/push-notifications.md`](docs/push-notifications.md) for the service account and Vault secrets. Without this, everything else works and notifications are just queued.
 
-To learn more about React Native, take a look at the following resources:
+### 6. Run
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+```sh
+npm start            # Metro
+npm run ios          # iOS Simulator
+npm run android      # Android phone (USB debugging on) or emulator
+```
+
+### Android APK
+
+```sh
+cd android && ./gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## How to trigger a test delivery
+
+You need two devices or simulators: one signed in as a **customer**, one as a **driver**.
+
+1. **Driver:** sign in → Home → turn **Online** on. Allow location ("Always" on iOS, "Allow all the time" on Android) so tracking keeps working in the background.
+2. **Customer:** sign in → add a few products → Cart → set the delivery pin → **Pay** with `4242 4242 4242 4242`.
+3. The order is confirmed once the server has verified the payment. The delivery is **assigned to the online driver immediately**, and the driver gets a push notification. Tapping it opens the delivery.
+4. **Driver:** Active tab → **Picked up**. The customer's order screen switches to the live map, and the driver's vehicle moves as they drive. Put the driver app in the background or close it: the location keeps updating.
+5. **Driver:** **Mark as delivered**. The customer gets "Order delivered".
+
+**No driver online?** The paid order waits as a pending delivery and is assigned as soon as any driver goes online.
+
+**Testing location on a simulator:** iOS Simulator → Features → Location → *City Run* / *Freeway Drive*. Android emulator → Extended controls → Location → load a route.
+
+### Cancel and refund
+
+On the customer's order screen, **Cancel order** shows until the driver picks the order up.
+
+- The order is cancelled first, so the driver gets "Delivery cancelled" and the delivery leaves their list. Then the full amount is refunded through Stripe.
+- The refund shows as *Refunded*, or as *Refund processing* until Stripe confirms it.
+- After pickup, cancelling is refused by the server, even if the app is out of date or the two actions happen at the same moment.
+- A refund is never sent twice. Retrying, double taps, webhook replays and a lost response are all handled by the database state, a check of existing Stripe refunds, and an idempotency key.
+
+### Low-battery warning (Android phone)
+
+```sh
+adb shell dumpsys battery unplug
+adb shell dumpsys battery set level 15   # red banner + warning before going online / pickup
+adb shell dumpsys battery reset          # back to the real battery
+```
+
+Battery Saver in quick settings shows the low-power notice. The iOS Simulator has no battery reading, so the warning only shows on a real iPhone.
+
+---
+
+## Tests
+
+```sh
+npm test
+```
+
+- **Payment logic:** checkout only places the order after server confirmation (decline, cancel, retries, already paid, Stripe not configured). Also cancel and refund, plus the server refund helper: one refund only, reuses an existing refund, never downgrades a finished refund.
+- **Other suites:** order and cart reducers, driver flow, push routing, phone OTP, battery warning, route geometry, background location.
+
+---
+
+## Security, in short
+
+- **RLS on every table.** Clients have SELECT only, filtered to their own rows. Every write goes through security-definer functions or Edge Functions that check who the caller is.
+- **Prices come from the database.** Payment amounts come from `orders.total_amount`, which is computed by the database from product prices. The app never sends prices.
+- **Orders become paid only server-side,** after Stripe confirms the payment: a signed webhook, or a server-side lookup of the PaymentIntent with amount and currency checks.
+- **No secrets in the app.** The Stripe secret key, webhook secret, service-role key, FCM and Maps server keys are Supabase secrets only. Live Stripe keys are refused.
+- **The phone code is enforced in the database,** via an access-token hook. A stolen password or a stolen phone code alone isn't enough.
+- **Customers only see their own driver's location,** and only while that delivery is active.
+
+---
+
+## What is not finished
+
+- **iOS push notifications:** Android only. iOS needs an Apple Developer account (APNs key); the steps are in `docs/push-notifications.md`. The brief only asks for push on Android.
+- **Single pickup point:** every delivery is collected from one demo depot, since products have no supplier location yet.
+- **No admin tools:** drivers are approved automatically at sign-up. A refund that Stripe rejects (shown as *Refund needs attention*) has no admin screen and has to be handled in the Stripe dashboard.
+- **Refunds are full refunds only.** There are no partial refunds or cancellation fees.
+- **Payment tests:** the Edge Function request handlers themselves have no automated tests. The shared refund helper and the app-side payment flow do.
+- **Battery on the iOS Simulator:** the level is unknown there, so no warning is shown.
+- **Route + ETA** needs `GOOGLE_MAPS_SERVER_KEY`. Without it the map still shows the live driver position, just with no route line.
