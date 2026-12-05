@@ -18,12 +18,12 @@ A small order-and-delivery app. A **customer** orders building supplies and pays
 
 ## Test logins
 
-| Role | Email | Password | Phone | OTP |
-|---|---|---|---|---|
-| Customer 1 | `customer1@instasupply.test` | TODO | `+14165550101` | TODO |
-| Customer 2 | `customer2@instasupply.test` | TODO | `+14165550102` | TODO |
-| Driver 1 | `driver1@instasupply.test` | TODO | `+14165550103` | TODO |
-| Driver 2 | `driver2@instasupply.test` | TODO | `+14165550104` | TODO |
+| Role | Email | Password | Phone | OTP    |
+|---|---|---|---|--------|
+| Customer 1 | `customer1@instasupply.test` | `InstaSupply#2026` | `+14165550101` | 111111 |
+| Customer 2 | `customer2@instasupply.test` | `InstaSupply#2026` | `+14165550102` | 222222 |
+| Driver 1 | `driver1@instasupply.test` | `InstaSupply#2026` | `+14165550103` | 333333 |
+| Driver 2 | `driver2@instasupply.test` | `InstaSupply#2026` | `+14165550104` | 444444 |
 
 Both drivers are already approved. The phone numbers are Supabase test numbers, so no real SMS is sent; use the fixed OTP shown.
 
