@@ -150,6 +150,35 @@ function* getOrderDetail(action) {
     }
 }
 
+// ── Cancel order ─────────────────────────────────────────────────────────────
+// The server decides whether it can still be cancelled (before pickup) and
+// refunds a paid order. Retrying is safe: it never refunds twice.
+const CANCEL_MESSAGES = {
+    TOO_LATE_TO_CANCEL: 'Your driver has already picked up this order, so it can no longer be cancelled.',
+    NOT_CANCELLABLE: 'This order can no longer be cancelled.',
+    ORDER_NOT_FOUND: 'This order could not be found.',
+};
+
+function* cancelOrder(action) {
+    const orderId = action?.data;
+    try {
+        const result = yield call(paymentApi.cancelOrderApi, orderId);
+        if (!result?.cancelled) throw new Error('CANCEL_FAILED');
+        yield put(orderAction.cancelOrderSuccess({ orderId, refund: result.refund }));
+        yield put(orderAction.getOrdersStart());
+    } catch (error) {
+        if (__DEV__) console.log('[order] cancelOrder failed', error);
+        const message =
+            CANCEL_MESSAGES[error?.code] ??
+            (/network|fetch/i.test(error?.message ?? '')
+                ? getApiErrorMessage(error)
+                : "We couldn't cancel your order. Please try again.");
+        yield put(orderAction.cancelOrderFailure(message));
+        // Show the real state (e.g. the driver just picked it up).
+        if (error?.code === 'TOO_LATE_TO_CANCEL') yield put(orderAction.getOrderDetailStart(orderId));
+    }
+}
+
 // ── Live tracking ────────────────────────────────────────────────────────────
 function createOrderChannel(orderId) {
     return eventChannel(emit => {
@@ -249,6 +278,7 @@ function* orderSaga() {
         takeLatest(TYPES.PLACE_ORDER_START, placeOrder),
         takeLatest(TYPES.GET_ORDERS_START, getOrders),
         takeLatest(TYPES.GET_ORDER_DETAIL_START, getOrderDetail),
+        takeLatest(TYPES.CANCEL_ORDER_START, cancelOrder),
         fork(watchOrderTracking),
     ]);
 }

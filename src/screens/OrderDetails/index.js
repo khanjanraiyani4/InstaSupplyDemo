@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
 import EmptyState from '../../components/shared/EmptyState';
 import DeliveryMap from '../../components/maps/DeliveryMap';
 import FormBanner from '../../components/auth/FormBanner';
+import PrimaryButton from '../../components/shared/PrimaryButton';
 import StatusBadge from '../../components/shared/StatusBadge';
 import { BackIcon, PinIcon } from '../../components/shared/Icons';
 import {
+    cancelOrderStart,
+    clearCancelError,
     getOrdersStart,
     refreshOrderRoute,
     startOrderTracking,
@@ -21,7 +24,9 @@ import { formatDistance, formatDuration, formatEta, getArrivalState } from '../.
 import {
     LIVE_DELIVERY_STATUSES,
     TRACKING_STEPS,
+    canCancelOrder,
     formatOrderDate,
+    getRefundInfo,
     getProgressIndex,
     shortOrderId,
 } from '../../utils/orderStatus';
@@ -177,7 +182,7 @@ const Timeline = ({ order, delivery }) => {
 
 const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
     const dispatch = useDispatch();
-    const { detail, detailLoading, detailError } = useSelector(state => state.order);
+    const { detail, detailLoading, detailError, cancelling, cancelError } = useSelector(state => state.order);
 
     // Track while this screen is open; refresh the list when leaving.
     useEffect(() => {
@@ -224,7 +229,21 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
         );
     }
 
-    const { order, items, delivery, driverLocation } = loaded;
+    const { order, items, delivery, driverLocation, payment } = loaded;
+    const cancellable = canCancelOrder(order, delivery);
+    const refund = order.status === 'cancelled' ? getRefundInfo(payment) : null;
+
+    const confirmCancel = () => {
+        dispatch(clearCancelError());
+        Alert.alert(
+            'Cancel this order?',
+            `Your driver will be told not to deliver it, and ${formatPrice(order.total_amount)} will be refunded to your card.`,
+            [
+                { text: 'Keep order', style: 'cancel' },
+                { text: 'Cancel order', style: 'destructive', onPress: () => dispatch(cancelOrderStart(order.id)) },
+            ],
+        );
+    };
     const isLive = LIVE_DELIVERY_STATUSES.includes(delivery?.status);
     const routeLeg =
         loaded.route?.deliveryId === delivery?.id && loaded.route?.target === 'dropoff' ? loaded.route.route : null;
@@ -262,6 +281,18 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                     </Text>
                     <Text style={styles.subtitle}>Placed {formatOrderDate(order.created_at)}</Text>
                 </View>
+
+                <FormBanner error={cancelError} />
+
+                {!!refund && (
+                    <View style={[styles.card, refund.state === 'failed' && styles.refundFailed]}>
+                        <View style={styles.refundHeader}>
+                            <Text style={styles.cardTitle}>{refund.title}</Text>
+                            <Text style={styles.refundAmount}>{formatPrice(payment.amount ?? order.total_amount)}</Text>
+                        </View>
+                        <Text style={styles.refundText}>{refund.text}</Text>
+                    </View>
+                )}
 
                 {isLive && <ArrivalBanner arrival={arrival} routeSeconds={routeLeg?.durationSeconds} />}
 
@@ -306,6 +337,20 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
                         <Text style={styles.totalValue}>{formatPrice(order.total_amount)}</Text>
                     </View>
                 </View>
+
+                {cancellable && (
+                    <View style={styles.cancelBlock}>
+                        <PrimaryButton
+                            title="Cancel order"
+                            variant="ghost"
+                            loading={cancelling}
+                            onPress={confirmCancel}
+                        />
+                        <Text style={styles.cancelHint}>
+                            You can cancel until your driver picks up the order. You'll get a full refund.
+                        </Text>
+                    </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );

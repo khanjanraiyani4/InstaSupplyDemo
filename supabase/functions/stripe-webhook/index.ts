@@ -11,6 +11,8 @@
 //   payment_intent.payment_failed  → payments.failed,    orders pending → payment_failed
 //   payment_intent.processing      → payments.processing
 //   payment_intent.canceled        → payments.cancelled
+//   refund.created / refund.updated / refund.failed
+//                                  → payments.refund_status (payments.refunded when it succeeds)
 //
 // Updates are conditional, so Stripe retries / duplicate events are harmless.
 
@@ -18,6 +20,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { errorResponse, json } from '../_shared/http.ts';
 import { cryptoProvider, getStripe, type Stripe } from '../_shared/stripe.ts';
 import { markOrderPaid } from '../_shared/payments.ts';
+import { recordRefund } from '../_shared/refunds.ts';
 
 const admin = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
@@ -43,7 +46,7 @@ const setPaymentStatus = async (intent: Stripe.PaymentIntent, status: string) =>
         .from('payments')
         .update({ status, updated_at: now() })
         .eq('stripe_payment_intent_id', intent.id)
-        .neq('status', 'succeeded');
+        .not('status', 'in', '(succeeded,refunded)');
     if (error) throw error;
 };
 
@@ -89,6 +92,11 @@ Deno.serve(async (req) => {
     try {
         const intent = event.data.object as Stripe.PaymentIntent;
         switch (event.type) {
+            case 'refund.created':
+            case 'refund.updated':
+            case 'refund.failed':
+                await recordRefund(admin, event.data.object as Stripe.Refund);
+                break;
             case 'payment_intent.succeeded':
                 await markOrderPaid(admin, intent);
                 break;

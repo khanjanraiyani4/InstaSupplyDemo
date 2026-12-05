@@ -16,6 +16,9 @@ const initialState = {
     detail: null, // { order, items, delivery, driverLocation }
     detailLoading: false,
     detailError: null,
+
+    cancelling: false,
+    cancelError: null,
 };
 
 // Merge a realtime row into the order list (if present).
@@ -66,6 +69,35 @@ const orderReducer = (state = initialState, action) => {
         case TYPES.GET_ORDER_DETAIL_FAIL:
             return { ...state, detailLoading: false, detailError: action.error };
 
+        case TYPES.CANCEL_ORDER_START:
+            return { ...state, cancelling: true, cancelError: null };
+
+        case TYPES.CANCEL_ORDER_SUCCESS: {
+            const { orderId, refund } = action.data;
+            const cancelled = { id: orderId, status: 'cancelled' };
+            const detail =
+                state.detail?.order?.id === orderId
+                    ? {
+                          ...state.detail,
+                          order: { ...state.detail.order, ...cancelled },
+                          payment: state.detail.payment
+                              ? {
+                                    ...state.detail.payment,
+                                    refund_status: refund?.status === 'not_required' ? null : refund?.status,
+                                    status: refund?.status === 'succeeded' ? 'refunded' : state.detail.payment.status,
+                                }
+                              : state.detail.payment,
+                      }
+                    : state.detail;
+            return { ...state, cancelling: false, detail, orders: patchOrderList(state.orders, cancelled) };
+        }
+
+        case TYPES.CANCEL_ORDER_FAIL:
+            return { ...state, cancelling: false, cancelError: action.error };
+
+        case TYPES.CLEAR_CANCEL_ERROR:
+            return { ...state, cancelError: null };
+
         case TYPES.ORDER_REALTIME_UPDATE: {
             const order = action.data;
             const detail =
@@ -97,7 +129,7 @@ const orderReducer = (state = initialState, action) => {
         }
 
         case TYPES.STOP_ORDER_TRACKING:
-            return { ...state, detailError: null };
+            return { ...state, detailError: null, cancelError: null };
 
         default:
             return state;

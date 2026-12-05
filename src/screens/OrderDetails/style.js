@@ -281,6 +281,39 @@ export default StyleSheet.create({
         letterSpacing: -0.4,
         color: Colors.ink,
     },
+    refundHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+    },
+    refundAmount: {
+        fontFamily: Fonts.extraBold,
+        fontSize: 17,
+        color: Colors.ink,
+    },
+    refundText: {
+        marginTop: -6,
+        fontFamily: Fonts.medium,
+        fontSize: 14,
+        lineHeight: 20,
+        color: Colors.ink2,
+    },
+    refundFailed: {
+        borderColor: Colors.red,
+        backgroundColor: Colors.redSoft,
+    },
+    cancelBlock: {
+        marginTop: 6,
+        paddingHorizontal: 4,
+    },
+    cancelHint: {
+        marginTop: 10,
+        textAlign: 'center',
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        lineHeight: 18,
+        color: Colors.ink3,
+    },
     arrival: {
         flexDirection: 'row',
         alignItems: 'center',

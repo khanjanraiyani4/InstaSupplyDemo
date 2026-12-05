@@ -48,3 +48,40 @@ export const formatOrderDate = (iso) => {
     const m = String(d.getMinutes()).padStart(2, '0');
     return `${months[d.getMonth()]} ${d.getDate()}, ${((h + 11) % 12) + 1}:${m} ${h < 12 ? 'AM' : 'PM'}`;
 };
+
+// ── Cancel + refund ──────────────────────────────────────────────────────────
+// Matches the server rule (cancel_order_for_refund): paid orders can be
+// cancelled until the driver picks them up. The server has the final say.
+export const CANCELLABLE_ORDER_STATUSES = ['paid', 'assigned'];
+const PICKED_UP_DELIVERY_STATUSES = ['picked_up', 'in_transit', 'delivered'];
+
+export const canCancelOrder = (order, delivery) =>
+    CANCELLABLE_ORDER_STATUSES.includes(order?.status) && !PICKED_UP_DELIVERY_STATUSES.includes(delivery?.status);
+
+/** Refund line for a cancelled order, or null when nothing was paid. */
+export const getRefundInfo = (payment) => {
+    if (!payment) return null;
+    const state = payment.status === 'refunded' ? 'succeeded' : payment.refund_status;
+    switch (state) {
+        case 'succeeded':
+            return {
+                state,
+                title: 'Refunded',
+                text: 'The full amount was returned to your card. It can take 5–10 business days to show on your statement.',
+            };
+        case 'pending':
+            return {
+                state,
+                title: 'Refund processing',
+                text: "Your refund has been requested. We'll update this page as soon as your bank confirms it.",
+            };
+        case 'failed':
+            return {
+                state,
+                title: 'Refund needs attention',
+                text: "We couldn't refund your card automatically. Our team has been alerted and will contact you.",
+            };
+        default:
+            return null;
+    }
+};

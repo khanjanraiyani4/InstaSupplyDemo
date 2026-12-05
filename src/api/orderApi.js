@@ -49,7 +49,8 @@ const getOrderDetailApi = async (orderId) => {
     const { data, error } = await supabase
         .from('orders')
         .select(
-            'id, status, total_amount, delivery_address, delivery_latitude, delivery_longitude, created_at, updated_at, ' +
+            'id, status, total_amount, delivery_address, delivery_latitude, delivery_longitude, created_at, updated_at, cancelled_at, ' +
+                'payments(status, amount, refund_status, refunded_at), ' +
                 'order_items(id, product_name, quantity, unit_price, subtotal), ' +
                 'deliveries(id, order_id, driver_id, status, assigned_at, picked_up_at, delivered_at, ' +
                 'pickup_name, pickup_address, pickup_latitude, pickup_longitude, ' +
@@ -60,8 +61,9 @@ const getOrderDetailApi = async (orderId) => {
     if (error) throw error;
     if (!data) throw new Error('ORDER_NOT_FOUND');
 
-    const { order_items: items, deliveries, ...order } = data;
+    const { order_items: items, deliveries, payments, ...order } = data;
     const delivery = firstOf(deliveries);
+    const payment = firstOf(payments);
 
     let driverLocation = null;
     if (delivery?.driver_id) {
@@ -74,7 +76,7 @@ const getOrderDetailApi = async (orderId) => {
         if (!res.error) driverLocation = res.data;
     }
 
-    return { order, items: items ?? [], delivery, driverLocation };
+    return { order, items: items ?? [], delivery, driverLocation, payment };
 };
 
 /**

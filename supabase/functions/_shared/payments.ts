@@ -38,6 +38,8 @@ export const markOrderPaid = async (admin: SupabaseClient, intent: Stripe.Paymen
         .maybeSingle();
     if (orderError) throw orderError;
     if (!order) return false;
+    // Cancelled (and refunded) orders never become paid again.
+    if (order.status === 'cancelled') return false;
 
     if (intent.amount_received !== toCents(order.total_amount) || intent.currency !== CURRENCY) {
         console.error('payments: amount mismatch', {
@@ -51,7 +53,8 @@ export const markOrderPaid = async (admin: SupabaseClient, intent: Stripe.Paymen
     const { error: payError } = await admin
         .from('payments')
         .update({ status: 'succeeded', updated_at: now() })
-        .eq('id', payment.id);
+        .eq('id', payment.id)
+        .neq('status', 'refunded'); // a replayed event must not undo a refund
     if (payError) throw payError;
 
     if (UNPAID_ORDER_STATUSES.includes(order.status)) {

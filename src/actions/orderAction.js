@@ -48,6 +48,24 @@ export function getOrderDetailFailure(error) {
     return { type: TYPES.GET_ORDER_DETAIL_FAIL, error };
 }
 
+// ── Cancel order (server refunds a paid order) ──
+export const cancelOrderStart = (orderId) => {
+    return { type: TYPES.CANCEL_ORDER_START, data: orderId };
+};
+
+// data: { orderId, refund: { status, amount } }
+export function cancelOrderSuccess(data) {
+    return { type: TYPES.CANCEL_ORDER_SUCCESS, data };
+}
+
+export function cancelOrderFailure(error) {
+    return { type: TYPES.CANCEL_ORDER_FAIL, error };
+}
+
+export const clearCancelError = () => {
+    return { type: TYPES.CLEAR_CANCEL_ERROR };
+};
+
 // ── Live tracking ──
 export const startOrderTracking = (orderId) => {
     return { type: TYPES.START_ORDER_TRACKING, data: orderId };
