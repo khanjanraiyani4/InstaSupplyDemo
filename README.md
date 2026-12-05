@@ -18,14 +18,16 @@ A small order-and-delivery app. A **customer** orders building supplies and pays
 
 ## Test logins
 
-> **TODO before submitting:** create these accounts and add the phone numbers as test numbers in Supabase (see [Phone codes](#4-phone-codes-otp)).
-
 | Role | Email | Password | Phone | OTP |
 |---|---|---|---|---|
-| Customer 1 | | | | |
-| Customer 2 | | | | |
-| Driver 1 | | | | |
-| Driver 2 | | | | |
+| Customer 1 | `customer1@instasupply.test` | TODO | `+14165550101` | TODO |
+| Customer 2 | `customer2@instasupply.test` | TODO | `+14165550102` | TODO |
+| Driver 1 | `driver1@instasupply.test` | TODO | `+14165550103` | TODO |
+| Driver 2 | `driver2@instasupply.test` | TODO | `+14165550104` | TODO |
+
+Both drivers are already approved. The phone numbers are Supabase test numbers, so no real SMS is sent; use the fixed OTP shown.
+
+> **Email verification is turned off for the demo.** Supabase → Authentication → Email → *Confirm email* is off, so new accounts can sign in straight away without clicking a link (the `.test` addresses can't receive mail). Sign-in is still protected by the password **and** the phone code. To turn email confirmation back on, switch *Confirm email* on; the app already handles it and shows "Check your email to confirm your address" after sign-up.
 
 Test card: `4242 4242 4242 4242`, any future expiry, any CVC, any postcode.
 Declined card: `4000 0000 0000 0002`.
@@ -146,6 +148,8 @@ Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 ### 4. Phone codes (OTP)
 
 In Supabase Dashboard → **Authentication**:
+
+0. **Sign In / Providers → Email:** for the demo, turn **Confirm email** off (see the note under [Test logins](#test-logins)).
 
 1. **Sign In / Providers → Phone:** enable it and add **test phone numbers** with fixed codes (for example `15555550101` → `123456`). No SMS provider is needed for test numbers.
 2. **Hooks → Customize Access Token:** select `public.custom_access_token_hook`.
