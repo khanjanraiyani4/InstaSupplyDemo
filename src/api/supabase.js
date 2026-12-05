@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { createClient, processLock } from '@supabase/supabase-js';
 import { createMMKV } from 'react-native-mmkv';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@env';
+import { retryingFetch } from './retryingFetch';
 
 /**
  * Refuse to start with a key that must never ship in a mobile app.
@@ -65,6 +66,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         detectSessionInUrl: false,
         lock: processLock,
     },
+    // Retries once when an idle connection was dropped by the network (see retryingFetch).
+    global: { fetch: retryingFetch },
 });
 
 /**
@@ -79,6 +82,7 @@ export const phoneOtpClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         detectSessionInUrl: false,
         storageKey: 'insta-phone-otp',
     },
+    global: { fetch: retryingFetch },
 });
 
 // Refresh tokens only while the app is in the foreground; Supabase recommends
