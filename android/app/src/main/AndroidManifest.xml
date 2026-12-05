@@ -35,6 +35,10 @@
         android:name=".location.LocationTrackingService"
         android:foregroundServiceType="location"
         android:exported="false" />
+      <!-- Push notifications shown by the system (app in background / closed). -->
+      <meta-data
+        android:name="com.google.firebase.messaging.default_notification_icon"
+        android:resource="@drawable/ic_notification" />
       <!-- Google Maps SDK key, injected at build time from GOOGLE_MAPS_API_KEY
            in .env (or a Gradle property). See android/app/build.gradle. -->
       <meta-data

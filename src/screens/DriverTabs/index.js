@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
@@ -9,11 +9,13 @@ import {
     dismissDriverNotice,
     driverSessionStart,
     driverSessionStop,
+    getDriverDashboardStart,
     selectDelivery,
 } from '../../actions/driverAction';
 import { Colors } from '../../utils/colors';
 import { Fonts } from '../../utils/typography';
 import { DriverTabIndex } from '../../utils/strings';
+import { notificationHandled } from '../../actions/notificationAction';
 
 import DriverHome from '../DriverHome';
 import DriverActive from '../DriverActive';
@@ -67,11 +69,30 @@ const DriverTabs = (props) => {
         setActiveTab(tab);
     };
 
-    const openDelivery = (deliveryId) => {
-        dispatch(dismissDriverNotice());
-        dispatch(selectDelivery(deliveryId));
-        changeTab(DriverTabIndex.ACTIVE);
-    };
+    const openDelivery = useCallback(
+        (deliveryId) => {
+            dispatch(dismissDriverNotice());
+            dispatch(selectDelivery(deliveryId));
+            dispatch(clearDriverError());
+            setActiveTab(DriverTabIndex.ACTIVE);
+        },
+        [dispatch],
+    );
+
+    // Tapped push notification (any app state): new delivery → Active tab;
+    // cancelled → Home. The dashboard reloads so the delivery is there.
+    const pendingOpen = useSelector(state => state.notification.pendingOpen);
+    useEffect(() => {
+        if (!pendingOpen) return;
+        dispatch(notificationHandled());
+        if (pendingOpen.role !== 'driver') return;
+        dispatch(getDriverDashboardStart());
+        if (pendingOpen.delivery_id && pendingOpen.kind !== 'delivery_cancelled') {
+            openDelivery(pendingOpen.delivery_id);
+        } else {
+            setActiveTab(DriverTabIndex.HOME);
+        }
+    }, [pendingOpen, dispatch, openDelivery]);
 
     const ActiveScreen = SCREENS[activeTab];
 

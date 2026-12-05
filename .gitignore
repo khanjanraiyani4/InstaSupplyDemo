@@ -78,3 +78,11 @@ yarn-error.log
 .env
 .env.*
 !.env.example
+
+# Firebase (push notifications): per-project config and the service-account
+# private key must never be committed.
+android/app/google-services.json
+ios/GoogleService-Info.plist
+ios/InstaSupplyDemo/GoogleService-Info.plist
+*firebase-adminsdk*.json
+service-account*.json

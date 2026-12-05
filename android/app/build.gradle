@@ -133,3 +133,13 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Push notifications: Firebase reads its project config from
+// google-services.json (Firebase console → Project settings → Android app
+// com.instasupplydemo). Not in source control; without it the app builds
+// and runs, just without push.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+} else {
+    logger.warn("google-services.json not found: building without push notifications.")
+}

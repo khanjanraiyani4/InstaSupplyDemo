@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import CustomBottomBar from '../../navigations/customBottomBar';
 import NavigationService from '../../navigations/navigationService';
 import { clearPlacedOrder } from '../../actions/orderAction';
+import { notificationHandled } from '../../actions/notificationAction';
 import { Colors } from '../../utils/colors';
 import { Fonts } from '../../utils/typography';
 import { formatPrice } from '../../utils/money';
@@ -51,7 +52,18 @@ const MainTabs = (props) => {
     const dispatch = useDispatch();
     const [activeTab, setActiveTab] = useState(TabIndex.HOME);
     const lastPlacedOrderId = useSelector(state => state.order.lastPlacedOrderId);
+    const pendingOpen = useSelector(state => state.notification.pendingOpen);
     const { componentId } = props;
+
+    // Tapped push notification (any app state) → that order's tracking screen.
+    useEffect(() => {
+        if (!pendingOpen) return;
+        dispatch(notificationHandled());
+        if (pendingOpen.role === 'driver' || !pendingOpen.order_id) return;
+        setActiveTab(TabIndex.ORDERS);
+        NavigationService.popToRoot(componentId);
+        NavigationService.pushScreen(componentId, Screens.ORDER_DETAILS, { orderId: pendingOpen.order_id });
+    }, [pendingOpen, componentId, dispatch]);
 
     // Order placed (payment confirmed by the server) → land on Orders and open the new order's tracking screen.
     useEffect(() => {

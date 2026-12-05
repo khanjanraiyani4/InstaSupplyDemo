@@ -6,10 +6,15 @@ import { Navigation } from 'react-native-navigation';
 import { registerScreens } from './src/navigations';
 import { store, persistor } from './src/reducers/store';
 import { restoreSessionStart } from './src/actions/authAction';
+import { registerBackgroundHandlers } from './src/notifications/push';
 
 if (__DEV__) {
     require('./ReactotronConfig');
 }
+
+// Push notifications in the background / app closed (must be registered
+// before the app renders, outside React).
+registerBackgroundHandlers();
 
 // Register all screens
 registerScreens();

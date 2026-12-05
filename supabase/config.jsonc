@@ -454,6 +454,10 @@
   "functions": {
     "stripe-webhook": {
       "verify_jwt": false
+    },
+    // Called by the database (pg_net) with PUSH_WEBHOOK_SECRET, not a user JWT.
+    "send-push": {
+      "verify_jwt": false
     }
   },
   "edge_runtime": {

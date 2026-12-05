@@ -6,14 +6,20 @@ import { authApi, PROFILE_NOT_FOUND } from '../api/authApi';
 import { driverApi } from '../api/driverApi';
 import * as authAction from '../actions/authAction';
 import { captureCustomerLocation } from '../actions/customerAction';
+import { pushRegister } from '../actions/notificationAction';
+import { unregisterPush } from './pushSaga';
 import * as TYPES from '../actions/types';
 import { getAuthErrorMessage } from '../utils/authErrors';
 import NavigationService from '../navigations/navigationService';
 
 const toAuthUser = (user) => ({ id: user.id, email: user.email ?? null });
 
-/** Customers are asked for location access once signed in (delivery pin). */
+/**
+ * Once signed in: push notifications for everyone (also opens a notification
+ * that launched the app); customers are asked for location (delivery pin).
+ */
 function* afterSignIn(profile) {
+    yield put(pushRegister());
     if (profile?.role === 'customer') yield put(captureCustomerLocation());
 }
 
@@ -131,6 +137,9 @@ function* logout() {
             if (__DEV__) console.log('[auth] going offline failed', error);
         }
     }
+
+    // This device stops getting the user's notifications (needs the session).
+    yield call(unregisterPush);
 
     // Reset state first so the SIGNED_OUT listener below sees we initiated it.
     yield put(authAction.logout());

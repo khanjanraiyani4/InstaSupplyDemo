@@ -5,6 +5,7 @@ import auth from './authSaga';
 import order from './orderSaga';
 import driver from './driverSaga';
 import customer from './customerSaga';
+import push from './pushSaga';
 
 export default function* root() {
     yield all([
@@ -13,5 +14,6 @@ export default function* root() {
         fork(order),
         fork(driver),
         fork(customer),
+        fork(push),
     ]);
 }
