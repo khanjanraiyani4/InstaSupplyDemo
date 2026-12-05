@@ -1,5 +1,5 @@
 import { Navigation } from 'react-native-navigation';
-import { authStack, customerStack, driverStack, pushedScreenOptions } from './stacks';
+import { authStack, customerStack, driverStack, phoneVerifyStack, pushedScreenOptions } from './stacks';
 
 // Track current screen name
 let currentScreenName = null;
@@ -17,6 +17,11 @@ function getCurrentScreen() {
 // Go to auth flow (Login)
 function startAuthFlow() {
     Navigation.setRoot(authStack);
+}
+
+// Sign-in step 2: enter the phone code.
+function startPhoneVerification() {
+    Navigation.setRoot(phoneVerifyStack);
 }
 
 // Go to the signed-in app: drivers get the driver flow, everyone else
@@ -129,6 +134,7 @@ function setTopBarVisible(componentId, visible) {
 // Export as a single service object
 export default {
     startAuthFlow,
+    startPhoneVerification,
     startMainFlow,
     navigationPush,
     pushScreen,

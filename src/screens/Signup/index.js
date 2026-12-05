@@ -64,8 +64,8 @@ const Signup = ({ componentId }) => {
         const next = {
             fullName: validateFullName(fullName),
             email: validateEmail(email),
-            // Drivers must be reachable, so phone is required for them.
-            phone: validatePhone(phone, { required: isDriver }),
+            // Every account signs in with a phone code, so the phone is required.
+            phone: validatePhone(phone, { required: true }),
             password: validatePassword(password),
             confirm: confirm === password ? null : 'Passwords do not match.',
         };
@@ -78,7 +78,7 @@ const Signup = ({ componentId }) => {
                 email,
                 password,
                 role,
-                phone: phone.replace(/[\s-]/g, '') || undefined,
+                phone: phone.replace(/[\s-]/g, ''),
             }),
         );
     };
@@ -113,8 +113,8 @@ const Signup = ({ componentId }) => {
                         <View style={styles.driverCard}>
                             <Text style={styles.driverEyebrow}>Driver account</Text>
                             <Text style={styles.driverText}>
-                                Your driver account is ready as soon as you sign up. A phone number is
-                                required so customers and suppliers can reach you.
+                                Your driver account is ready as soon as you sign up. Customers and
+                                suppliers can reach you on your phone number.
                             </Text>
                         </View>
                     )}
@@ -143,7 +143,7 @@ const Signup = ({ componentId }) => {
                         editable={!loading}
                     />
                     <AuthInput
-                        label={isDriver ? 'Phone' : 'Phone (optional)'}
+                        label="Phone (for your sign-in code)"
                         value={phone}
                         onChangeText={setPhone}
                         error={errors.phone}

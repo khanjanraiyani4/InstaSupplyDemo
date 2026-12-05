@@ -67,6 +67,20 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     },
 });
 
+/**
+ * Second client, memory only, for the phone-code step of sign-in: its
+ * short-lived OTP session must never replace the password session stored
+ * by `supabase` (see authApi.verifyPhoneCodeApi).
+ */
+export const phoneOtpClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: 'insta-phone-otp',
+    },
+});
+
 // Refresh tokens only while the app is in the foreground; Supabase recommends
 // this on React Native so a backgrounded app doesn't keep timers running.
 AppState.addEventListener('change', (state) => {

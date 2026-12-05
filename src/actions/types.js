@@ -32,6 +32,15 @@ export const FORGOT_PASSWORD_FAIL = 'FORGOT_PASSWORD_FAIL';
 // Clears the auth error / success message (e.g. when an auth screen opens).
 export const CLEAR_AUTH_STATUS = 'CLEAR_AUTH_STATUS';
 
+// Sign-in step 2: phone code (OTP).
+export const PHONE_VERIFICATION_REQUIRED = 'PHONE_VERIFICATION_REQUIRED';
+export const SEND_PHONE_CODE_START = 'SEND_PHONE_CODE_START';
+export const SEND_PHONE_CODE_SUCCESS = 'SEND_PHONE_CODE_SUCCESS';
+export const SEND_PHONE_CODE_FAIL = 'SEND_PHONE_CODE_FAIL';
+export const VERIFY_PHONE_CODE_START = 'VERIFY_PHONE_CODE_START';
+export const VERIFY_PHONE_CODE_FAIL = 'VERIFY_PHONE_CODE_FAIL';
+export const CANCEL_PHONE_VERIFICATION = 'CANCEL_PHONE_VERIFICATION';
+
 // Logout request (handled by authSaga) → LOGOUT wipes every reducer.
 export const LOGOUT_START = 'LOGOUT_START';
 export const LOGOUT = 'LOGOUT';

@@ -16,6 +16,7 @@ import DriverTabs from '../screens/DriverTabs';
 import Login from '../screens/Login';
 import Signup from '../screens/Signup';
 import ForgotPassword from '../screens/ForgotPassword';
+import PhoneVerify from '../screens/PhoneVerify';
 
 // Stripe needs a provider around any screen that opens the payment sheet
 // (same approach as the Haus des Döners app). Skipped without a test key.
@@ -48,6 +49,7 @@ export function registerScreens() {
     register(Screens.LOGIN, Login);
     register(Screens.SIGNUP, Signup);
     register(Screens.FORGOT_PASSWORD, ForgotPassword);
+    register(Screens.PHONE_VERIFY, PhoneVerify);
     register(Screens.MAIN_TABS, MainTabs);
     register(Screens.ORDER_DETAILS, OrderDetails);
     register(Screens.DRIVER_TABS, DriverTabs);

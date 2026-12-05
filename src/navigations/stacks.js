@@ -31,6 +31,23 @@ export const authStack = {
     },
 };
 
+// Sign-in step 2 — the phone code, after the password was accepted.
+export const phoneVerifyStack = {
+    root: {
+        stack: {
+            id: 'PHONE_VERIFY_STACK',
+            children: [
+                {
+                    component: {
+                        name: Screens.PHONE_VERIFY,
+                        options: whiteScreen,
+                    },
+                },
+            ],
+        },
+    },
+};
+
 // Customer flow — a single MainTabs component renders the active tab plus the
 // custom (JS) bottom bar, like the Haus des Döners app. Order details are
 // pushed onto this stack.

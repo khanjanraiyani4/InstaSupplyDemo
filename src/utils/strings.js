@@ -3,6 +3,7 @@ export const Screens = {
     LOGIN: 'Login',
     SIGNUP: 'Signup',
     FORGOT_PASSWORD: 'ForgotPassword',
+    PHONE_VERIFY: 'PhoneVerify',
     // Customer
     MAIN_TABS: 'MainTabs',
     ORDER_DETAILS: 'OrderDetails',

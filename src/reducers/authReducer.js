@@ -14,6 +14,8 @@ const initialState = {
     loading: false,
     error: null,
     message: null, // success notice, e.g. "check your email"
+    // Sign-in step 2 (phone code), between password check and the app.
+    phoneStep: null, // { phone, sending, verifying, sentAt, error }
 };
 
 /**
@@ -40,7 +42,40 @@ const authReducer = (state = initialState, action) => {
                 isRestoring: false,
                 loading: false,
                 error: null,
+                phoneStep: null,
             };
+
+        case TYPES.PHONE_VERIFICATION_REQUIRED:
+            return {
+                ...state,
+                loading: false,
+                error: null,
+                phoneStep: { phone: action.data?.phone, sending: false, verifying: false, sentAt: null, error: null },
+            };
+
+        case TYPES.SEND_PHONE_CODE_START:
+            return state.phoneStep ? { ...state, phoneStep: { ...state.phoneStep, sending: true, error: null } } : state;
+
+        case TYPES.SEND_PHONE_CODE_SUCCESS:
+            return state.phoneStep
+                ? { ...state, phoneStep: { ...state.phoneStep, sending: false, sentAt: action.data } }
+                : state;
+
+        case TYPES.SEND_PHONE_CODE_FAIL:
+            return state.phoneStep
+                ? { ...state, phoneStep: { ...state.phoneStep, sending: false, error: action.error ?? null } }
+                : state;
+
+        case TYPES.VERIFY_PHONE_CODE_START:
+            return state.phoneStep ? { ...state, phoneStep: { ...state.phoneStep, verifying: true, error: null } } : state;
+
+        case TYPES.VERIFY_PHONE_CODE_FAIL:
+            return state.phoneStep
+                ? { ...state, phoneStep: { ...state.phoneStep, verifying: false, error: action.error ?? null } }
+                : state;
+
+        case TYPES.CANCEL_PHONE_VERIFICATION:
+            return { ...state, phoneStep: null };
 
         case TYPES.RESTORE_SESSION_FAIL:
             return { ...state, isRestoring: false };
