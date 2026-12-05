@@ -15,6 +15,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { requireVerifiedUser } from '../_shared/auth.ts';
 import { getStripe } from '../_shared/stripe.ts';
 import { markOrderPaid, UNPAID_ORDER_STATUSES } from '../_shared/payments.ts';
 
@@ -46,9 +47,10 @@ Deno.serve(async (req) => {
         auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    const user = userData?.user;
-    if (userError || !user) return errorResponse(401, 'UNAUTHORIZED', 'Your session has expired. Sign in again.');
+    // Both sign-in steps done (password + phone code), not just a valid session.
+    const auth = await requireVerifiedUser(userClient, authHeader);
+    if (auth.response) return auth.response;
+    const user = auth.user;
 
     // RLS: only the caller's own order is visible here.
     const { data: order, error: orderError } = await userClient

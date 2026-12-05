@@ -11,12 +11,36 @@ import { Fonts } from '../../utils/typography';
 const OnlineToggle = ({ style }) => {
     const dispatch = useDispatch();
     const { isOnline, togglingOnline, locationStatus } = useSelector(state => state.driver);
+    const driverStatus = useSelector(state => state.auth.profile?.driver_status);
 
     // Going online means taking deliveries: warn first if the battery is under 20 %.
     const onToggle = async (value) => {
         if (value && !(await confirmBatteryBeforeDelivery('Go online anyway'))) return;
         dispatch(setDriverOnlineStart(value));
     };
+
+    // New drivers can't go online until an admin approves them (the server
+    // enforces this too: set_driver_online / assignment check the status).
+    if (driverStatus && driverStatus !== 'approved') {
+        const rejected = driverStatus === 'rejected';
+        return (
+            <View style={[styles.card, styles.cardOffline, style]}>
+                <View style={styles.row}>
+                    <View style={[styles.dot, styles.dotOffline]} />
+                    <View style={styles.flex}>
+                        <Text style={styles.title}>
+                            {rejected ? 'Application not approved' : 'Application under review'}
+                        </Text>
+                        <Text style={styles.text}>
+                            {rejected
+                                ? "Your driver application wasn't approved. Contact InstaSupply if you think this is a mistake."
+                                : "We're checking your driver account. You can go online and receive deliveries once it's approved."}
+                        </Text>
+                    </View>
+                </View>
+            </View>
+        );
+    }
 
     return (
         <View style={[styles.card, isOnline ? styles.cardOnline : styles.cardOffline, style]}>

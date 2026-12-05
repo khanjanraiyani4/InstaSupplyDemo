@@ -18,6 +18,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { requireVerifiedUser } from '../_shared/auth.ts';
 import { getStripe } from '../_shared/stripe.ts';
 import { refundPayment, type RefundState } from '../_shared/refunds.ts';
 
@@ -49,9 +50,10 @@ Deno.serve(async (req) => {
         auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    const user = userData?.user;
-    if (userError || !user) return errorResponse(401, 'UNAUTHORIZED', 'Your session has expired. Sign in again.');
+    // Both sign-in steps done (password + phone code), not just a valid session.
+    const auth = await requireVerifiedUser(userClient, authHeader);
+    if (auth.response) return auth.response;
+    const user = auth.user;
 
     // Ownership is checked again inside the SQL function (customer_id = caller).
     const { data: outcome, error: cancelError } = await admin.rpc('cancel_order_for_refund', {

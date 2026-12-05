@@ -22,6 +22,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
+import { requireVerifiedUser } from '../_shared/auth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACTIVE = ['assigned', 'picked_up', 'in_transit'];
@@ -101,10 +102,9 @@ Deno.serve(async (req) => {
         auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    if (userError || !userData?.user) {
-        return errorResponse(401, 'UNAUTHORIZED', 'Your session has expired. Sign in again.');
-    }
+    // Both sign-in steps done (password + phone code), not just a valid session.
+    const auth = await requireVerifiedUser(userClient, authHeader);
+    if (auth.response) return auth.response;
 
     // RLS: visible only to the assigned driver and the order's customer.
     const { data: delivery, error: deliveryError } = await userClient

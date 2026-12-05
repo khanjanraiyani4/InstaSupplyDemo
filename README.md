@@ -37,6 +37,7 @@ Declined card: `4000 0000 0000 0002`.
 **Sign in**
 - Email + password, **then** a phone code (OTP) through Supabase Auth. Until the phone step is done, the session's token has the `anon` role and can't read or change anything. This is enforced on the server by an access-token hook, not just in the app (`supabase/migrations/20261205200000_phone_otp_login.sql`).
 - The role (Customer or Driver) is chosen at sign-up. Each role only sees its own screens, and RLS limits every row to the user it belongs to.
+- New **drivers start as pending** and can't go online, or see any customer data, until an admin approves them (see [Approve a driver](#approve-a-driver)).
 
 **Order and pay (customer)**
 - Product list, cart, delivery pin on a map, checkout with the Stripe Payment Sheet.
@@ -150,7 +151,16 @@ In Supabase Dashboard → **Authentication**:
 2. **Hooks → Customize Access Token:** select `public.custom_access_token_hook`.
    Until this hook is on, email + password alone signs in; once it's on, the phone code is required.
 
-Use the same phone number when signing up as the one listed as a test number.
+Use the same phone number when signing up as the one listed as a test number. The sign-in phone number can't be changed from the app afterwards; this stops a password-only session from switching it to the attacker's phone. An admin can change it, as described in `supabase/migrations/20261205220000_security_hardening.sql`.
+
+### Approve a driver
+
+Driver sign-ups start as `pending`. Approve one in Dashboard → SQL Editor:
+
+```sql
+update public.profiles set driver_status = 'approved'
+ where id = (select id from auth.users where email = 'driver1@example.com');
+```
 
 ### 5. Push notifications (Android, optional)
 
@@ -177,7 +187,7 @@ cd android && ./gradlew assembleRelease
 
 You need two devices or simulators: one signed in as a **customer**, one as a **driver**.
 
-1. **Driver:** sign in → Home → turn **Online** on. Allow location ("Always" on iOS, "Allow all the time" on Android) so tracking keeps working in the background.
+1. **Driver** (approved, see [Approve a driver](#approve-a-driver)): sign in → Home → turn **Online** on. Allow location ("Always" on iOS, "Allow all the time" on Android) so tracking keeps working in the background.
 2. **Customer:** sign in → add a few products → Cart → set the delivery pin → **Pay** with `4242 4242 4242 4242`.
 3. The order is confirmed once the server has verified the payment. The delivery is **assigned to the online driver immediately**, and the driver gets a push notification. Tapping it opens the delivery.
 4. **Driver:** Active tab → **Picked up**. The customer's order screen switches to the live map, and the driver's vehicle moves as they drive. Put the driver app in the background or close it: the location keeps updating.
@@ -234,7 +244,7 @@ npm test
 
 - **iOS push notifications:** Android only. iOS needs an Apple Developer account (APNs key); the steps are in `docs/push-notifications.md`. The brief only asks for push on Android.
 - **Single pickup point:** every delivery is collected from one demo depot, since products have no supplier location yet.
-- **No admin tools:** drivers are approved automatically at sign-up. A refund that Stripe rejects (shown as *Refund needs attention*) has no admin screen and has to be handled in the Stripe dashboard.
+- **No admin tools:** drivers are approved with one SQL statement (above), not from an admin screen. A refund that Stripe rejects (shown as *Refund needs attention*) has no admin screen and has to be handled in the Stripe dashboard.
 - **Refunds are full refunds only.** There are no partial refunds or cancellation fees.
 - **Payment tests:** the Edge Function request handlers themselves have no automated tests. The shared refund helper and the app-side payment flow do.
 - **Battery on the iOS Simulator:** the level is unknown there, so no warning is shown.
