@@ -163,8 +163,12 @@ function createOrderChannel(orderId) {
 }
 
 // Route + ETA for the customer while the delivery is live. Stops with
-// trackOrder (forked child). Slower retry when routing isn't configured.
+// trackOrder (forked child). Refreshed every 45 s, and sooner when the driver
+// leaves the route or the delivery moves from pickup to drop-off — but never
+// more often than every 10 s (each call is a paid Routes API request).
+// Slower retry when routing isn't configured.
 const ROUTE_REFRESH_MS = 45000;
+const ROUTE_MIN_GAP_MS = 10000;
 const ROUTE_NOT_CONFIGURED_RETRY_MS = 5 * 60000;
 
 function* pollOrderRoute() {
@@ -172,16 +176,31 @@ function* pollOrderRoute() {
     while (true) {
         let wait = ROUTE_REFRESH_MS;
         const delivery = yield select(state => state.order.detail?.delivery);
+        const fetchedAt = Date.now();
         if (delivery?.id && LIVE_DELIVERY_STATUSES.includes(delivery.status)) {
             try {
                 const result = yield call(driverApi.getRouteApi, delivery.id);
                 if (result?.configured === false) wait = ROUTE_NOT_CONFIGURED_RETRY_MS;
-                yield put(orderAction.orderRouteSuccess({ deliveryId: delivery.id, ...result, fetchedAt: Date.now() }));
+                yield put(orderAction.orderRouteSuccess({ deliveryId: delivery.id, ...result, fetchedAt }));
             } catch (error) {
                 if (__DEV__) console.log('[order] route failed', error);
             }
         }
-        yield delay(wait);
+        if (wait === ROUTE_NOT_CONFIGURED_RETRY_MS) {
+            yield delay(wait);
+            continue;
+        }
+
+        const status = delivery?.status;
+        yield race({
+            timer: delay(wait),
+            offRoute: take(TYPES.ORDER_ROUTE_REFRESH),
+            statusChange: take(
+                a => a.type === TYPES.DELIVERY_REALTIME_UPDATE && a.data?.status && a.data.status !== status,
+            ),
+        });
+        const since = Date.now() - fetchedAt;
+        if (since < ROUTE_MIN_GAP_MS) yield delay(ROUTE_MIN_GAP_MS - since);
     }
 }
 

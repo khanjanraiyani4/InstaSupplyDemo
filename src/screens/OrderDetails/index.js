@@ -10,6 +10,7 @@ import StatusBadge from '../../components/shared/StatusBadge';
 import { BackIcon, PinIcon } from '../../components/shared/Icons';
 import {
     getOrdersStart,
+    refreshOrderRoute,
     startOrderTracking,
     stopOrderTracking,
 } from '../../actions/orderAction';
@@ -96,9 +97,10 @@ const ArrivalBanner = ({ arrival, routeSeconds }) => {
     );
 };
 
-// Live map: driver (Supabase Realtime), pickup, drop-off and — when the
-// Routes API is configured — the driving route with an ETA.
-const DriverMap = ({ location, delivery, order, route }) => {
+// Live map: the driver's vehicle driving along the route in real time
+// (Supabase Realtime), pickup, drop-off and — when the Routes API is
+// configured — the route ahead with an ETA.
+const DriverMap = ({ location, delivery, order, route, onOffRoute }) => {
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -119,6 +121,7 @@ const DriverMap = ({ location, delivery, order, route }) => {
                 pickup={delivery?.status === 'assigned' ? pickup : null}
                 dropoff={dropoff}
                 polyline={leg?.polyline}
+                onOffRoute={onOffRoute}
             />
             {!!leg && (
                 <View style={styles.etaRow}>
@@ -262,7 +265,15 @@ const OrderDetails = ({ componentId, orderId, justPlaced = false }) => {
 
                 {isLive && <ArrivalBanner arrival={arrival} routeSeconds={routeLeg?.durationSeconds} />}
 
-                {isLive && <DriverMap location={driverLocation} delivery={delivery} order={order} route={loaded.route} />}
+                {isLive && (
+                    <DriverMap
+                        location={driverLocation}
+                        delivery={delivery}
+                        order={order}
+                        route={loaded.route}
+                        onOffRoute={() => dispatch(refreshOrderRoute())}
+                    />
+                )}
 
                 <View style={styles.card}>
                     <Text style={styles.cardTitle}>Delivery status</Text>

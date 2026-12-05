@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Colors } from '../../utils/colors';
 
@@ -166,4 +166,28 @@ export const BoxIcon = ({ size = 18, color = Colors.ink }) => (
         <Path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z" />
         <Path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
     </Line>
+);
+
+// Delivery truck seen from above, nose pointing up (north) — the live
+// tracking marker rotates it to the driving direction.
+export const VehicleTopIcon = ({ width = 24, color = Colors.green }) => (
+    <Svg width={width} height={width * (44 / 24)} viewBox="0 0 24 44">
+        {/* mirrors */}
+        <Rect x={0.5} y={11} width={3} height={2.6} rx={1} fill="#0F3D29" />
+        <Rect x={20.5} y={11} width={3} height={2.6} rx={1} fill="#0F3D29" />
+        {/* body with a white outline so it reads on any map tile */}
+        <Rect x={2.5} y={1.5} width={19} height={41} rx={5.5} fill={color} stroke="#FFFFFF" strokeWidth={1.6} />
+        {/* headlights */}
+        <Rect x={5} y={2.6} width={3.6} height={1.6} rx={0.8} fill="#FFF4C2" />
+        <Rect x={15.4} y={2.6} width={3.6} height={1.6} rx={0.8} fill="#FFF4C2" />
+        {/* windshield, cab roof, rear window */}
+        <Path d="M5.4 9.5 Q12 7.4 18.6 9.5 L17.6 14 H6.4 Z" fill="#17252E" />
+        <Rect x={6.4} y={14.6} width={11.2} height={6.2} rx={1.2} fill="#FFFFFF" opacity={0.18} />
+        <Rect x={6.6} y={21.2} width={10.8} height={1.6} rx={0.8} fill="#17252E" />
+        {/* cargo bed with supplies */}
+        <Rect x={5.4} y={24.5} width={13.2} height={15.5} rx={1.6} fill="#000000" opacity={0.22} />
+        <Rect x={7.2} y={26.4} width={4.4} height={5.2} rx={0.6} fill="#E9C46A" />
+        <Rect x={12.4} y={26.4} width={4.4} height={5.2} rx={0.6} fill="#D9A441" />
+        <Rect x={7.2} y={32.6} width={9.6} height={5.4} rx={0.6} fill="#C9B48A" />
+    </Svg>
 );

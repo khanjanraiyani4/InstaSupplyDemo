@@ -95,6 +95,7 @@ export const SET_DRIVER_SETTING = 'SET_DRIVER_SETTING';
 
 // Customer tracking: route + ETA for the open order.
 export const ORDER_ROUTE_SUCCESS = 'ORDER_ROUTE_SUCCESS';
+export const ORDER_ROUTE_REFRESH = 'ORDER_ROUTE_REFRESH';
 
 // Customer location (asked at signup / login, used for the delivery pin).
 export const CAPTURE_CUSTOMER_LOCATION = 'CAPTURE_CUSTOMER_LOCATION';

@@ -5,6 +5,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.instasupplydemo.location.BackgroundLocationPackage
 import com.reactnativenavigation.NavigationApplication
 import com.reactnativenavigation.react.NavigationReactNativeHost
 
@@ -14,8 +15,8 @@ class MainApplication : NavigationApplication() {
       object : NavigationReactNativeHost(this) {
         override fun getPackages(): List<ReactPackage> =
             PackageList(this).packages.apply {
-              // Packages that cannot be autolinked yet can be added manually here, for example:
-              // add(MyReactNativePackage())
+              // Driver location sharing in the background (app code, not a library).
+              add(BackgroundLocationPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

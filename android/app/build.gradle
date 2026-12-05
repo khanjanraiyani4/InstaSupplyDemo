@@ -94,7 +94,10 @@ android {
         versionName "1.0"
         // Google Maps SDK key: Gradle property GOOGLE_MAPS_API_KEY, else the
         // project's .env (git-ignored). Never hard-code it here.
-        manifestPlaceholders = [googleMapsApiKey: project.findProperty("GOOGLE_MAPS_API_KEY") ?: readDotEnv("GOOGLE_MAPS_API_KEY")]
+        // Android-specific key first (GOOGLE_MAPS_ANDROID_API_KEY), else the shared one.
+        manifestPlaceholders = [googleMapsApiKey:
+            project.findProperty("GOOGLE_MAPS_ANDROID_API_KEY") ?: readDotEnv("GOOGLE_MAPS_ANDROID_API_KEY") ?:
+            project.findProperty("GOOGLE_MAPS_API_KEY") ?: readDotEnv("GOOGLE_MAPS_API_KEY") ?: ""]
     }
     signingConfigs {
         debug {
@@ -121,6 +124,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // Fused location for the driver's background location service.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

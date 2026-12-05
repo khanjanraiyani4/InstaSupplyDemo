@@ -18,6 +18,10 @@ class AppDelegate: RNNAppDelegate {
       GMSServices.provideAPIKey(key)
     }
 
+    // Driver location sharing survives the app being closed: iOS relaunches
+    // the app in the background on movement and tracking picks up again.
+    DriverLocationTracker.shared.resumeIfNeeded()
+
     self.reactNativeDelegate = ReactNativeDelegate()
     super.application(application, didFinishLaunchingWithOptions: launchOptions)
 

@@ -3,7 +3,9 @@ import Geolocation from '@react-native-community/geolocation';
 
 Geolocation.setRNConfiguration({
     skipPermissionRequests: false,
-    authorizationLevel: 'whenInUse', // foreground only: no background tracking
+    // In-app requests ask "While Using"; the native driver tracker asks to
+    // upgrade to "Always" (iOS) for sharing after the app is closed.
+    authorizationLevel: 'whenInUse',
     locationProvider: 'auto',
 });
 

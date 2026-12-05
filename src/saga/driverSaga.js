@@ -8,12 +8,17 @@ import { driverApi } from '../api/driverApi';
 import { getApiErrorMessage } from '../utils/apiErrors';
 import { distanceMeters, getCurrentDelivery, isActiveDelivery } from '../utils/deliveryStatus';
 import { requestLocationPermission, watchPosition } from '../utils/location';
+import {
+    BACKGROUND_LOCATION_AVAILABLE,
+    UPLOAD_HEARTBEAT_MS,
+    UPLOAD_MIN_DISTANCE_M,
+    UPLOAD_MIN_INTERVAL_MS,
+    startBackgroundLocation,
+    stopBackgroundLocation,
+} from '../utils/backgroundLocation';
 
-// GPS upload: at most every 10 s while moving (or after 50 m), and a heartbeat
-// every 30 s while standing still so the customer's map doesn't look stale.
-const UPLOAD_MIN_INTERVAL_MS = 10000;
-const UPLOAD_MIN_DISTANCE_M = 50;
-const UPLOAD_HEARTBEAT_MS = 30000;
+// Renew the background tracker's 12 h token when less than this is left.
+const SHARING_RENEW_BEFORE_MS = 60 * 60000;
 
 // Route + ETA refresh (Google Routes API via the delivery-route function).
 const ROUTE_REFRESH_MS = 60000;
@@ -106,7 +111,35 @@ function* uploadPosition(position) {
     }
 }
 
-function* trackLocation() {
+// Native background sharing (keeps going when the app is backgrounded or
+// closed). Returns { expiresAt } when running, null when unavailable — the
+// app then uploads from JS while it is open, as before.
+function* startNativeSharing() {
+    if (!BACKGROUND_LOCATION_AVAILABLE) return null;
+    try {
+        const { token, expires_at: expiresAt } = yield call(driverApi.startLocationSharingApi);
+        yield call(startBackgroundLocation, { token, expiresAt });
+        return { expiresAt: new Date(expiresAt).getTime() };
+    } catch (error) {
+        if (__DEV__) console.log('[driver] background sharing failed to start', error);
+        return null;
+    }
+}
+
+function* stopNativeSharing() {
+    try {
+        yield call(stopBackgroundLocation);
+    } catch (error) {
+        if (__DEV__) console.log('[driver] stopping background sharing failed', error);
+    }
+    try {
+        yield call(driverApi.stopLocationSharingApi);
+    } catch (error) {
+        if (__DEV__) console.log('[driver] revoking sharing token failed', error);
+    }
+}
+
+export function* trackLocation() {
     const granted = yield call(requestLocationPermission);
     if (!granted) {
         yield put(driverAction.driverLocationStatus('denied'));
@@ -114,8 +147,11 @@ function* trackLocation() {
     }
     yield put(driverAction.driverLocationStatus('tracking'));
 
+    // While native sharing runs it does the uploading; JS only watches the
+    // position for the driver's own map.
+    let sharing = yield call(startNativeSharing);
     const channel = yield call(createPositionChannel);
-    let last = null; // { position, at } last uploaded
+    let last = null; // { position, at } last uploaded (JS fallback)
     let latest = null;
     try {
         while (true) {
@@ -135,6 +171,13 @@ function* trackLocation() {
                 yield put(driverAction.driverPositionUpdate(latest));
                 yield put(driverAction.driverLocationStatus('tracking'));
             }
+
+            if (sharing) {
+                if (sharing.expiresAt - now < SHARING_RENEW_BEFORE_MS) {
+                    sharing = (yield call(startNativeSharing)) ?? sharing;
+                }
+                continue;
+            }
             if (!latest) continue;
 
             const due =
@@ -147,7 +190,10 @@ function* trackLocation() {
             }
         }
     } finally {
-        channel.close(); // stops the GPS watch
+        channel.close(); // stops the in-app GPS watch
+        // Offline with nothing to deliver, logged out, or permission revoked.
+        // (A closed app never gets here, so native sharing carries on.)
+        if (sharing) yield call(stopNativeSharing);
     }
 }
 

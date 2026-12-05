@@ -74,3 +74,8 @@ export function driverLocationUpdate(location) {
 export function orderRouteSuccess(data) {
     return { type: TYPES.ORDER_ROUTE_SUCCESS, data };
 }
+
+// Fetch the route now (driver left the current one).
+export function refreshOrderRoute() {
+    return { type: TYPES.ORDER_ROUTE_REFRESH };
+}

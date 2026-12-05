@@ -41,6 +41,22 @@ const updateLocationApi = async ({ latitude, longitude }) => {
 };
 
 /**
+ * Token for the native background tracker (valid 12 h; replaces any earlier
+ * one). → { token, expires_at }
+ */
+const startLocationSharingApi = async () => {
+    const { data, error } = await supabase.rpc('start_location_sharing');
+    if (error) throw error;
+    return data;
+};
+
+/** Revokes the background tracker's token. */
+const stopLocationSharingApi = async () => {
+    const { error } = await supabase.rpc('stop_location_sharing');
+    if (error) throw error;
+};
+
+/**
  * Route + ETA from the delivery-route Edge Function (shared with the customer
  * tracking screen). → { configured, target, dropoff, route }
  */
@@ -89,5 +105,7 @@ export const driverApi = {
     updateDeliveryStatusApi,
     updateLocationApi,
     getRouteApi,
+    startLocationSharingApi,
+    stopLocationSharingApi,
     subscribeToDeliveriesApi,
 };
